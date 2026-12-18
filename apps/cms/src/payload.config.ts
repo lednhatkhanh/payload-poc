@@ -13,6 +13,7 @@ import { SiteSettings } from './collections/SiteSettings.ts';
 import { Tenants } from './collections/Tenants.ts';
 import { Users } from './collections/Users.ts';
 import { migrations } from './migrations/index.ts';
+import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -52,6 +53,7 @@ export default buildConfig({
     fallback: true,
   },
   plugins: [
+    shippingFormBuilderPlugin,
     multiTenantPlugin<Config>({
       tenantsSlug: 'tenants',
       userHasAccessToAllTenants: hasGlobalTenantAccess,
@@ -79,6 +81,10 @@ export default buildConfig({
       },
       collections: {
         pages: {},
+        forms: {},
+        'form-submissions': {
+          customTenantField: true,
+        },
         'site-settings': {
           isGlobal: true,
         },

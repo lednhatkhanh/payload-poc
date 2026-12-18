@@ -3,7 +3,12 @@
   "ui": "tui",
   "tasks": {
     "generate:types": {
-      "inputs": ["src/collections/**/*.ts", "src/globals/**/*.ts", "src/payload.config.ts"],
+      "inputs": [
+        "src/collections/**/*.ts",
+        "src/globals/**/*.ts",
+        "src/plugins/**/*.ts",
+        "src/payload.config.ts"
+      ],
       "outputs": ["../../packages/payload-types/src/payload-types.ts"]
     },
     "generate:importmap": {

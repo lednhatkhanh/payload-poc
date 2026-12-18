@@ -212,6 +212,9 @@ importers:
       '@payloadcms/next':
         specifier: 3.97.0
         version: 3.97.0(@types/react@19.3.4)(graphql@16.13.2)(monaco-editor@0.58.0)(next@16.5.3(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+      '@payloadcms/plugin-form-builder':
+        specifier: 3.97.0
+        version: 3.97.0(@types/react@19.3.4)(monaco-editor@0.58.0)(next@16.5.3(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@payloadcms/plugin-multi-tenant':
         specifier: 3.97.0
         version: 3.97.0(@payloadcms/ui@3.97.0(@types/react@19.3.4)(monaco-editor@0.58.0)(next@16.5.3(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))
@@ -1968,6 +1971,13 @@ packages:
       graphql: ^16.8.1
       next: '>=15.2.9 <15.3.0 || >=15.3.9 <15.4.0 || >=15.4.11 <15.5.0 || >=16.4.5 <17.0.0'
       payload: 3.97.0
+
+  '@payloadcms/plugin-form-builder@3.97.0':
+    resolution: {integrity: sha512-YiOU/+D+hKmPLMGYwFwtAGdGRAob8wnKv3Pw4kzYH7Un5Sw8UuG6KTIP9rFdbgkE4qImUB078gD4v18BTaXxgg==}
+    peerDependencies:
+      payload: 3.97.0
+      react: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
+      react-dom: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
 
   '@payloadcms/plugin-multi-tenant@3.97.0':
     resolution: {integrity: sha512-jPMtrzD002x9L/0YTxhv4JC7a4pVPG6Uen1RwN9OZI29G/zSjySrK7bJcIZKN3VZ4CxND9xKC1pkS+wHg6eMkA==}
@@ -5420,6 +5430,21 @@ snapshots:
       - monaco-editor
       - react
       - react-dom
+      - supports-color
+      - typescript
+
+  '@payloadcms/plugin-form-builder@3.97.0(@types/react@19.3.4)(monaco-editor@0.58.0)(next@16.5.3(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+    dependencies:
+      '@payloadcms/translations': 3.97.0
+      '@payloadcms/ui': 3.97.0(@types/react@19.3.4)(monaco-editor@0.58.0)(next@16.5.3(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.97.0(graphql@16.13.2)(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+      escape-html: 1.0.3
+      payload: 3.97.0(graphql@16.13.2)(typescript@7.1.2)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - monaco-editor
+      - next
       - supports-color
       - typescript
 

@@ -1,11 +1,13 @@
 'use client';
 
-import type { Navigation, Page, SiteSetting } from '@repo/payload-types';
+import type { Form, Navigation, Page, SiteSetting } from '@repo/payload-types';
 import { AppLink, BrandButton } from '@repo/ui';
 import type React from 'react';
+import { DynamicForm } from './DynamicForm.tsx';
 import { PortalChrome } from './PortalChrome.tsx';
 
 export type PortalShellProps = {
+  forms?: Form[];
   locale: string;
   navigation?: Navigation | null;
   onQuickAction?: () => void;
@@ -18,6 +20,7 @@ export type PortalShellProps = {
  * Light-themed ONE Line inspired shipping portal shell rendered across the Global storefront.
  */
 export function PortalShell({
+  forms = [],
   locale,
   navigation,
   onQuickAction,
@@ -76,6 +79,17 @@ export function PortalShell({
                 ) : null}
               </article>
             ))}
+          </section>
+        ) : null}
+
+        {forms.length > 0 ? (
+          <section aria-label="Global shipping forms" className="flex flex-col gap-6">
+            <h2 className="text-xl font-semibold text-ink">Online Shipping Forms</h2>
+            <div className="grid gap-6 md:grid-cols-2">
+              {forms.map((form) => (
+                <DynamicForm key={form.id} form={form} locale={locale} />
+              ))}
+            </div>
           </section>
         ) : null}
       </main>

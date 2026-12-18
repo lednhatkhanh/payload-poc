@@ -1,10 +1,14 @@
-import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { LocaleProvider } from '@repo/ui';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { CountryPortalView } from '../../src/components/CountryPortalView.tsx';
 import { LocalInformationDirectory } from '../../src/components/LocalInformationDirectory.tsx';
 import { groupCountriesByRegion } from '../../src/lib/regions.ts';
+
+afterEach(() => {
+  cleanup();
+});
 
 function makeTenant(overrides: Partial<Tenant>): Tenant {
   return {
@@ -136,6 +140,29 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
       },
     ];
 
+    const forms: Form[] = [
+      {
+        id: 50,
+        tenant: 3,
+        title: '日本ローカルB/L訂正フォーム',
+        slug: 'jp-bl-amendment',
+        published: true,
+        submitButtonLabel: '送信する',
+        confirmationType: 'message',
+        fields: [
+          {
+            id: 'jf1',
+            blockType: 'text',
+            name: 'blNumber',
+            label: 'B/L番号',
+            required: true,
+          },
+        ],
+        createdAt: '2026-12-18T00:00:00.000Z',
+        updatedAt: '2026-12-18T00:00:00.000Z',
+      },
+    ];
+
     render(
       <LocaleProvider locale="ja">
         <CountryPortalView
@@ -144,6 +171,7 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
           siteSettings={siteSettings}
           navigation={navigation}
           pages={pages}
+          forms={forms}
         />
       </LocaleProvider>,
     );
@@ -164,5 +192,10 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
     expect(screen.getByText('Schedules & Cut-offs')).toBeInTheDocument();
     expect(screen.getByText('Local Charges & Tariffs')).toBeInTheDocument();
     expect(screen.getByText('ONE ジャパン 輸送ポータル')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: '日本ローカルB/L訂正フォーム' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /B\/L番号/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '送信する' })).toBeInTheDocument();
   });
 });

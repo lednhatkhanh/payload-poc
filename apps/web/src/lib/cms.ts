@@ -1,5 +1,13 @@
 import { PayloadSDK } from '@payloadcms/sdk';
-import type { Config, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type {
+  Config,
+  Form,
+  FormSubmission,
+  Navigation,
+  Page,
+  SiteSetting,
+  Tenant,
+} from '@repo/payload-types';
 import type { Where } from 'payload';
 import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts';
 
@@ -11,6 +19,11 @@ export type CmsClientOptions = {
 export type PageQueryOptions = {
   locale?: SupportedLocale;
   tenantId?: number | string;
+};
+
+export type FormSubmissionEntry = {
+  field: string;
+  value: string;
 };
 
 function resolveCmsApiUrl(): string {
@@ -31,6 +44,17 @@ export function createCmsClient(options: CmsClientOptions = {}): PayloadSDK<Conf
 
 function isPayloadSdk(value: unknown): value is PayloadSDK<Config> {
   return Boolean(value && typeof value === 'object' && 'find' in value);
+}
+
+function resolveClientAndOptions(
+  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
+): { client: PayloadSDK<Config>; options: PageQueryOptions } {
+  const client = isPayloadSdk(clientOrOptions)
+    ? clientOrOptions
+    : (maybeClient ?? createCmsClient());
+  const options: PageQueryOptions = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
+  return { client, options };
 }
 
 /**
@@ -174,4 +198,78 @@ export async function getPublishedPages(
   });
 
   return result.docs;
+}
+
+/**
+ * Fetches published `Form` definitions (optionally scoped by tenant and locale, falling back to `en`).
+ */
+export async function getPublishedForms(
+  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
+): Promise<Form[]> {
+  const { client, options } = resolveClientAndOptions(clientOrOptions, maybeClient);
+
+  const conditions: Where[] = [{ published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+
+  const result = await client.find({
+    collection: 'forms',
+    limit: 20,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
+    sort: 'title',
+    where: {
+      and: conditions,
+    },
+  });
+
+  return result.docs;
+}
+
+/**
+ * Fetches a single published `Form` by slug (optionally scoped by tenant and locale).
+ */
+export async function getPublishedFormBySlug(
+  slug: string,
+  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
+): Promise<Form | null> {
+  const { client, options } = resolveClientAndOptions(clientOrOptions, maybeClient);
+
+  const conditions: Where[] = [{ slug: { equals: slug } }, { published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+
+  const result = await client.find({
+    collection: 'forms',
+    limit: 1,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
+    where: {
+      and: conditions,
+    },
+  });
+
+  return result.docs[0] ?? null;
+}
+
+/**
+ * Submits form values to Payload `form-submissions`.
+ * Intentionally omits `tenant` so the CMS derives and stamps the tenant server-side from the form.
+ */
+export async function submitForm(
+  formId: number,
+  submissionData: FormSubmissionEntry[],
+  client: PayloadSDK<Config> = createCmsClient(),
+): Promise<FormSubmission> {
+  return client.create({
+    collection: 'form-submissions',
+    data: {
+      form: formId,
+      submissionData,
+    },
+  });
 }

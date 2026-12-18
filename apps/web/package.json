@@ -1,0 +1,41 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "check-types": "tsc --noEmit",
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@payloadcms/sdk": "3.97.0",
+    "@repo/payload-types": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "cn": "0.5.2",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "tailwindcss-react-aria-components": "2.2.0",
+    "tw-animate-css": "1.5.0"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "payload": "3.97.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

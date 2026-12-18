@@ -1,0 +1,26 @@
+@theme {
+  /* ONE Line inspired light shipping portal tokens */
+  --color-brand: #bd0f72;
+  --color-brand-hover: #9e0c5f;
+  --color-brand-foreground: #ffffff;
+  --color-brand-tint: #fdf2f8;
+  --color-brand-tint-border: #f9a8d4;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f6f7f9;
+  --color-surface-subtle: #eef0f4;
+
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-ink-subtle: #6b7280;
+
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  --color-success: #047857;
+  --color-success-tint: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-tint: #fffbeb;
+  --color-danger: #be123c;
+  --color-danger-tint: #fff1f2;
+}

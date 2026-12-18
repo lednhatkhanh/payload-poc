@@ -1,0 +1,10 @@
+/* Explicit cascade layers preserve `@payloadcms/ui` styles without global Tailwind Preflight leakage. */
+@layer payload-default, theme, base, components, utilities, payload;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@repo/ui/tokens.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source("../../components");
+
+.tw-scope {
+  @import 'tailwindcss/preflight.css' layer(base);
+}

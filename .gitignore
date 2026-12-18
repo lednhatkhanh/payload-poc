@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Tooling Caches
+.turbo/
+.next/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Local Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.test
+
+# Generated Payload files (keep payload-types.ts tracked or generated? Let's check—keep importMap & types or ignore? Better to track or let turbo generate)
+# Terraform local state
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfvars
+!infra/**/*.tfvars.example
+
+# OS / Editor
+.DS_Store
+*.log

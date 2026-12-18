@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@plugin "tailwindcss-react-aria-components";
+@import 'tw-animate-css';
+@import './tokens.css';

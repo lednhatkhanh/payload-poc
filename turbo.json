@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "generate:types": {
+      "inputs": ["src/collections/**/*.ts", "src/globals/**/*.ts", "src/payload.config.ts"],
+      "outputs": ["../../packages/payload-types/src/payload-types.ts"]
+    },
+    "generate:importmap": {
+      "inputs": ["src/components/**/*.tsx", "src/payload.config.ts"],
+      "outputs": ["src/app/(payload)/admin/importMap.js"]
+    },
+    "check-types": {
+      "dependsOn": ["cms#generate:types", "^check-types"]
+    },
+    "lint": {
+      "dependsOn": ["cms#generate:types"]
+    },
+    "test": {
+      "dependsOn": ["cms#generate:types"],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "TEST_DATABASE_URL",
+        "TEST_DB_NAME",
+        "PAYLOAD_SECRET",
+        "NEXT_PUBLIC_CMS_URL",
+        "CMS_URL"
+      ]
+    },
+    "build": {
+      "dependsOn": ["cms#generate:types", "^build"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "passThroughEnv": ["DATABASE_URL", "PAYLOAD_SECRET", "NEXT_PUBLIC_CMS_URL", "CMS_URL"]
+    },
+    "dev": {
+      "dependsOn": ["cms#generate:types"],
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

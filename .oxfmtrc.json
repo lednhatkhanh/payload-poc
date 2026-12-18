@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "sortTailwindcss": {
+    "stylesheet": "./packages/ui/src/styles.css",
+    "functions": ["cn", "clsx"]
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/.turbo/**",
+    "**/dist/**",
+    ".agents/**",
+    "docs/**",
+    "skills-lock.json",
+    "pnpm-lock.yaml",
+    "apps/cms/src/app/(payload)/admin/importMap.js",
+    "packages/payload-types/src/payload-types.ts"
+  ]
+}

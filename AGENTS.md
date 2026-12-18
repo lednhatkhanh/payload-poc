@@ -6,6 +6,7 @@
 - **Issue tracker:** Issues and specs are tracked in GitHub Issues (`lednhatkhanh/payload-poc`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 - **Triage labels:** Uses the five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
 - **Domain docs:** Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+- **Branching & PR policy:** Never commit directly to `main` or push directly to `origin/main`. Always create a feature/chore branch, push it, open a pull request, and wait for the required CI checks (`Lint & Types`, `Test`, `Build`) to pass before merging.
 
 ## Framework & Tooling AI Guides
 

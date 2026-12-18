@@ -18,6 +18,9 @@ next-env.d.ts
 !.env.example
 !.env.test
 
+# Local media upload fallback
+apps/cms/media/
+
 # Generated Payload files (keep payload-types.ts tracked or generated? Let's check—keep importMap & types or ignore? Better to track or let turbo generate)
 # Terraform local state
 infra/**/.terraform/

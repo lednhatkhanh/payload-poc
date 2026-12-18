@@ -3,10 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { postgresAdapter } from '@payloadcms/db-postgres';
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
+import { gcsStorage } from '@payloadcms/storage-gcs';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 import type { Config } from '../../../packages/payload-types/src/payload-types.ts';
 import { hasGlobalTenantAccess, isGlobalAdmin } from './access/roles.ts';
+import { Media } from './collections/Media.ts';
 import { Navigation } from './collections/Navigation.ts';
 import { Pages } from './collections/Pages.ts';
 import { SiteSettings } from './collections/SiteSettings.ts';
@@ -19,6 +21,12 @@ const dirname = path.dirname(filename);
 
 const webOrigin = process.env.WEB_URL ?? 'http://localhost:3000';
 
+const gcsBucket = process.env.GCS_BUCKET;
+const gcsApiEndpoint = process.env.GCS_API_ENDPOINT;
+const gcsEmulatorHost = process.env.STORAGE_EMULATOR_HOST;
+const gcsPublicBaseUrl = process.env.GCS_PUBLIC_BASE_URL?.replace(/\/$/, '');
+const isGcsEnabled = Boolean(gcsBucket || gcsApiEndpoint || gcsEmulatorHost);
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -29,7 +37,7 @@ export default buildConfig({
       beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
     },
   },
-  collections: [Users, Tenants, Pages, SiteSettings, Navigation],
+  collections: [Users, Tenants, Media, Pages, SiteSettings, Navigation],
   cors: [webOrigin],
   csrf: [webOrigin],
   db: postgresAdapter({
@@ -78,12 +86,38 @@ export default buildConfig({
         ],
       },
       collections: {
+        media: {},
         pages: {},
         'site-settings': {
           isGlobal: true,
         },
         navigation: {
           isGlobal: true,
+        },
+      },
+    }),
+    gcsStorage({
+      enabled: isGcsEnabled,
+      bucket: gcsBucket ?? 'one-poc-media',
+      options: {
+        ...(process.env.GCS_PROJECT_ID ? { projectId: process.env.GCS_PROJECT_ID } : {}),
+        ...(gcsApiEndpoint ? { apiEndpoint: gcsApiEndpoint } : {}),
+      },
+      collections: {
+        media: {
+          disablePayloadAccessControl: true,
+          prefix: 'media',
+          ...(gcsPublicBaseUrl
+            ? {
+                generateFileURL: ({ filename: file, prefix }) => {
+                  const segments = [prefix, file].filter(Boolean).join('/').split('/');
+                  const encodedPath = segments
+                    .map((segment) => encodeURIComponent(segment))
+                    .join('/');
+                  return `${gcsPublicBaseUrl}/${encodedPath}`;
+                },
+              }
+            : {}),
         },
       },
     }),

@@ -43,5 +43,21 @@ export const SiteSettings: CollectionConfig = {
       type: 'text',
       localized: true,
     },
+    {
+      name: 'logo',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Tenant brand mark rendered in the portal header.',
+      },
+    },
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Tenant hero banner image rendered on the portal landing section.',
+      },
+    },
   ],
 };

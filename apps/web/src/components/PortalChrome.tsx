@@ -1,7 +1,7 @@
 'use client';
 
 import type { Navigation, SiteSetting } from '@repo/payload-types';
-import { AppLink, BrandButton } from '@repo/ui';
+import { AppLink, BrandButton, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
 import { LocaleSwitcher } from './LocaleSwitcher.tsx';
 
@@ -57,9 +57,21 @@ export function PortalChrome({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <AppLink href={basePath} variant="nav">
             <span className="flex items-center gap-3">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-brand text-xs font-bold tracking-wider text-brand-foreground">
-                ONE
-              </span>
+              {siteSettings?.logo && typeof siteSettings.logo === 'object' ? (
+                <ResponsiveMedia
+                  className="h-8 w-8"
+                  fallbackAlt={siteSettings.siteTitle}
+                  media={siteSettings.logo}
+                  preferredSize="thumbnail"
+                  priority
+                  sizes="32px"
+                  variant="logo"
+                />
+              ) : (
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-brand text-xs font-bold tracking-wider text-brand-foreground">
+                  ONE
+                </span>
+              )}
               <span className="text-base font-bold tracking-tight text-ink">
                 {siteSettings?.siteTitle ?? 'Ocean Network Portal'}
               </span>

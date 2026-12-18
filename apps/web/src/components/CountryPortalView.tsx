@@ -1,7 +1,7 @@
 'use client';
 
 import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
-import { AppLink } from '@repo/ui';
+import { AppLink, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
 
 export type CountryPortalViewProps = {
@@ -107,6 +107,19 @@ export function CountryPortalView({
             </dd>
           </div>
         </dl>
+
+        {siteSettings?.heroImage && typeof siteSettings.heroImage === 'object' ? (
+          <ResponsiveMedia
+            className="h-64"
+            figureClassName="mt-6"
+            media={siteSettings.heroImage}
+            preferredSize="hero"
+            priority
+            showCaption
+            sizes="(min-width: 1280px) 1088px, 100vw"
+            variant="hero-brand"
+          />
+        ) : null}
       </section>
 
       {navItems.length > 0 ? (

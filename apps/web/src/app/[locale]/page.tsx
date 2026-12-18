@@ -1,7 +1,8 @@
-import type { Navigation, Page, SiteSetting } from '@repo/payload-types';
+import type { Form, Navigation, Page, SiteSetting } from '@repo/payload-types';
 import type React from 'react';
 import { PortalShell } from '../../components/PortalShell.tsx';
 import {
+  getPublishedForms,
   getPublishedPageBySlug,
   getPublishedPages,
   getTenantBySlug,
@@ -26,6 +27,7 @@ export default async function LocaleHomePage({
 
   let starterPage: Page | null = null;
   let pages: Page[] = [];
+  let forms: Form[] = [];
   let siteSettings: SiteSetting | null = null;
   let navigation: Navigation | null = null;
 
@@ -33,9 +35,10 @@ export default async function LocaleHomePage({
     const globalTenant = await getTenantBySlug('global');
     const tenantId = globalTenant?.id;
 
-    [starterPage, pages, siteSettings, navigation] = await Promise.all([
+    [starterPage, pages, forms, siteSettings, navigation] = await Promise.all([
       getPublishedPageBySlug('home', { locale: activeLocale, tenantId }),
       getPublishedPages({ locale: activeLocale, tenantId }),
+      getPublishedForms({ locale: activeLocale, tenantId }),
       tenantId !== undefined
         ? getTenantSiteSettings(tenantId, activeLocale)
         : Promise.resolve(null),
@@ -45,12 +48,14 @@ export default async function LocaleHomePage({
     // Allow initial rendering or offline startup before CMS is running.
     starterPage = null;
     pages = [];
+    forms = [];
     siteSettings = null;
     navigation = null;
   }
 
   return (
     <PortalShell
+      forms={forms}
       locale={activeLocale}
       navigation={navigation}
       pages={pages}

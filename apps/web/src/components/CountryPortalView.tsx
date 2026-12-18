@@ -1,11 +1,13 @@
 'use client';
 
-import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { AppLink, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
+import { DynamicForm } from './DynamicForm.tsx';
 
 export type CountryPortalViewProps = {
   country: Tenant;
+  forms?: Form[];
   locale: string;
   navigation?: Navigation | null;
   pages?: Page[];
@@ -46,6 +48,7 @@ const COUNTRY_PORTAL_MODULES = [
  */
 export function CountryPortalView({
   country,
+  forms = [],
   locale,
   navigation,
   pages = [],
@@ -164,6 +167,19 @@ export function CountryPortalView({
           </article>
         ))}
       </section>
+
+      {forms.length > 0 ? (
+        <section aria-label={`${country.name} online forms`} className="flex flex-col gap-6">
+          <h2 className="text-xl font-semibold text-ink">
+            {country.name} Online Forms &amp; Inquiries
+          </h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            {forms.map((form) => (
+              <DynamicForm key={form.id} form={form} locale={locale} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

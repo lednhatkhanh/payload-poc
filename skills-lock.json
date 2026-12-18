@@ -7,6 +7,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "cms-migration": {
+      "commit": "832d5bc4258ae784f08cb7f03a3a674d6b2fa5f1",
+      "computedHash": "9a74dc372db9c4ba5f6605b42f34959bf0907893e45fb061dbb2a8ceafd44bbc",
+      "skillPath": "skills/cms-migration/SKILL.md",
+      "source": "payloadcms/skills",
+      "sourceType": "github"
+    },
     "code-review": {
       "commit": "349eb107553f051004ac8fb48323ba4e0e804193",
       "computedHash": "1bcd7a01fbe7aac807def8ae9248b2c30ee8ccf0c4b66971de1b2f44eb8fcd9f",
@@ -84,6 +91,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "payload": {
+      "commit": "832d5bc4258ae784f08cb7f03a3a674d6b2fa5f1",
+      "computedHash": "f67e1ea36ba5b1bf2d1743801f3b0e55af145bd1f3aebb671c71c8add3a1400e",
+      "skillPath": "skills/payload/SKILL.md",
+      "source": "payloadcms/skills",
+      "sourceType": "github"
+    },
     "pr": {
       "commit": "349eb107553f051004ac8fb48323ba4e0e804193",
       "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",
@@ -159,6 +173,13 @@
       "computedHash": "4342a07c9ebe0696713ec93a883c46e56503a587a34d824fabab5ca61e3bdfbb",
       "skillPath": "skills/engineering/triage/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "f927dc7ef44dfde0391facff369a080ea2618494",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
       "sourceType": "github"
     },
     "wait-what": {

@@ -3,6 +3,9 @@
   "printWidth": 100,
   "singleQuote": true,
   "trailingComma": "all",
+  "sortImports": {
+    "newlinesBetween": false
+  },
   "sortTailwindcss": {
     "stylesheet": "./packages/ui/src/styles.css",
     "functions": ["cn", "clsx"]

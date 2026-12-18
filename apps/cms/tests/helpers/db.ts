@@ -1,6 +1,6 @@
 import { Client } from 'pg';
 
-const DEFAULT_TEST_DB_NAME = 'payload_test_t2';
+const DEFAULT_TEST_DB_NAME = 'payload_test';
 
 function getDatabaseName(): string {
   const dbName = process.env.TEST_DB_NAME ?? DEFAULT_TEST_DB_NAME;
@@ -11,8 +11,7 @@ function getDatabaseName(): string {
 }
 
 /**
- * Returns the isolated Postgres connection URL for CMS integration tests.
- * Defaults to `payload_test_t2` and allows override via `TEST_DATABASE_URL` or `TEST_DB_NAME`.
+ * Returns the fallback Postgres connection URL when `TEST_DATABASE_URL` or local Postgres override is used.
  */
 export function getTestDatabaseUrl(): string {
   if (process.env.TEST_DATABASE_URL) {

@@ -32,6 +32,8 @@
         "DATABASE_URL",
         "TEST_DATABASE_URL",
         "TEST_DB_NAME",
+        "DOCKER_HOST",
+        "TESTCONTAINERS_*",
         "PAYLOAD_SECRET",
         "NEXT_PUBLIC_CMS_URL",
         "CMS_URL"

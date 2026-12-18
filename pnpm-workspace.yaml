@@ -6,8 +6,11 @@ nodeVersion: 26.15.1
 
 allowBuilds:
   '@tailwindcss/oxide': true
+  cpu-features: false
   esbuild: true
+  protobufjs: false
   sharp: true
+  ssh2: false
 
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'

@@ -1,10 +1,26 @@
-import type { CollectionConfig } from 'payload';
+import { type CollectionConfig, ValidationError } from 'payload';
+
+function extractRelationId(value: unknown): number | string | null {
+  if (typeof value === 'number' || typeof value === 'string') {
+    return value;
+  }
+  if (value && typeof value === 'object' && 'id' in value) {
+    const id = (value as { id?: unknown }).id;
+    if (typeof id === 'number' || typeof id === 'string') {
+      return id;
+    }
+  }
+  return null;
+}
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'published', 'updatedAt'],
+  },
+  versions: {
+    maxPerDoc: 50,
   },
   access: {
     read: ({ req }) => {
@@ -17,27 +33,76 @@ export const Pages: CollectionConfig = {
         },
       };
     },
+    create: ({ req }) => Boolean(req.user),
+    update: ({ req }) => Boolean(req.user),
+    delete: ({ req }) => Boolean(req.user),
+  },
+  hooks: {
+    beforeValidate: [
+      async ({ data, originalDoc, req }) => {
+        const slug = data?.slug ?? (originalDoc as { slug?: string } | undefined)?.slug;
+        const tenantId = extractRelationId(
+          data?.tenant ?? (originalDoc as { tenant?: unknown } | undefined)?.tenant,
+        );
+        const docId = (originalDoc as { id?: number | string } | undefined)?.id;
+
+        if (!slug || !tenantId) {
+          return data;
+        }
+
+        const existing = await req.payload.find({
+          collection: 'pages',
+          depth: 0,
+          limit: 1,
+          overrideAccess: true,
+          req,
+          where: {
+            and: [
+              { slug: { equals: slug } },
+              { tenant: { equals: tenantId } },
+              ...(docId !== undefined ? [{ id: { not_equals: docId } }] : []),
+            ],
+          },
+        });
+
+        if (existing.totalDocs > 0) {
+          throw new ValidationError({
+            collection: 'pages',
+            errors: [
+              {
+                message: `A page with slug "${slug}" already exists for this tenant.`,
+                path: 'slug',
+              },
+            ],
+          });
+        }
+
+        return data;
+      },
+    ],
   },
   fields: [
     {
       name: 'title',
       type: 'text',
       required: true,
+      localized: true,
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
-      unique: true,
       index: true,
     },
     {
       name: 'summary',
       type: 'textarea',
+      localized: true,
     },
     {
       name: 'content',
       type: 'richText',
+      localized: true,
     },
     {
       name: 'published',

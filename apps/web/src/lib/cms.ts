@@ -1,9 +1,16 @@
 import { PayloadSDK } from '@payloadcms/sdk';
-import type { Config, Page } from '@repo/payload-types';
+import type { Config, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Where } from 'payload';
+import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts';
 
 export type CmsClientOptions = {
   baseURL?: string;
   fetch?: typeof globalThis.fetch;
+};
+
+export type PageQueryOptions = {
+  locale?: SupportedLocale;
+  tenantId?: number | string;
 };
 
 function resolveCmsApiUrl(): string {
@@ -22,29 +29,116 @@ export function createCmsClient(options: CmsClientOptions = {}): PayloadSDK<Conf
   });
 }
 
+function isPayloadSdk(value: unknown): value is PayloadSDK<Config> {
+  return Boolean(value && typeof value === 'object' && 'find' in value);
+}
+
 /**
- * Fetches a single published `Page` by slug from the Payload REST API.
+ * Fetches all Global + Country tenants sorted alphabetically by name.
+ */
+export async function getTenants(
+  client: PayloadSDK<Config> = createCmsClient(),
+): Promise<Tenant[]> {
+  const result = await client.find({
+    collection: 'tenants',
+    limit: 50,
+    sort: 'name',
+  });
+
+  return result.docs;
+}
+
+/**
+ * Fetches a single tenant by slug (e.g. `global`, `vn`, `jp`).
+ */
+export async function getTenantBySlug(
+  slug: string,
+  client: PayloadSDK<Config> = createCmsClient(),
+): Promise<Tenant | null> {
+  const result = await client.find({
+    collection: 'tenants',
+    limit: 1,
+    where: {
+      slug: {
+        equals: slug,
+      },
+    },
+  });
+
+  return result.docs[0] ?? null;
+}
+
+/**
+ * Fetches the singleton `site-settings` document for a tenant in the requested locale (falling back to `en`).
+ */
+export async function getTenantSiteSettings(
+  tenantId: number | string,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  client: PayloadSDK<Config> = createCmsClient(),
+): Promise<SiteSetting | null> {
+  const result = await client.find({
+    collection: 'site-settings',
+    limit: 1,
+    locale,
+    fallbackLocale: DEFAULT_LOCALE,
+    where: {
+      tenant: {
+        equals: tenantId,
+      },
+    },
+  });
+
+  return result.docs[0] ?? null;
+}
+
+/**
+ * Fetches the singleton `navigation` document for a tenant in the requested locale (falling back to `en`).
+ */
+export async function getTenantNavigation(
+  tenantId: number | string,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  client: PayloadSDK<Config> = createCmsClient(),
+): Promise<Navigation | null> {
+  const result = await client.find({
+    collection: 'navigation',
+    limit: 1,
+    locale,
+    fallbackLocale: DEFAULT_LOCALE,
+    where: {
+      tenant: {
+        equals: tenantId,
+      },
+    },
+  });
+
+  return result.docs[0] ?? null;
+}
+
+/**
+ * Fetches a single published `Page` by slug (optionally scoped by tenant and locale).
  */
 export async function getPublishedPageBySlug(
   slug: string,
-  client: PayloadSDK<Config> = createCmsClient(),
+  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
 ): Promise<Page | null> {
+  const client = isPayloadSdk(clientOrOptions)
+    ? clientOrOptions
+    : (maybeClient ?? createCmsClient());
+  const options: PageQueryOptions = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
+
+  const conditions: Where[] = [{ slug: { equals: slug } }, { published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+
   const result = await client.find({
     collection: 'pages',
     limit: 1,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
     where: {
-      and: [
-        {
-          slug: {
-            equals: slug,
-          },
-        },
-        {
-          published: {
-            equals: true,
-          },
-        },
-      ],
+      and: conditions,
     },
   });
 
@@ -55,16 +149,27 @@ export async function getPublishedPageBySlug(
  * Fetches published `Page` records ordered by most recently updated first.
  */
 export async function getPublishedPages(
-  client: PayloadSDK<Config> = createCmsClient(),
+  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
 ): Promise<Page[]> {
+  const client = isPayloadSdk(clientOrOptions)
+    ? clientOrOptions
+    : (maybeClient ?? createCmsClient());
+  const options: PageQueryOptions = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
+
+  const conditions: Where[] = [{ published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+
   const result = await client.find({
     collection: 'pages',
     limit: 20,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
     sort: '-updatedAt',
     where: {
-      published: {
-        equals: true,
-      },
+      and: conditions,
     },
   });
 

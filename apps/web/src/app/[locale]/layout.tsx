@@ -1,7 +1,9 @@
 import { LocaleProvider } from '@repo/ui';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import type React from 'react';
 import { isRTL } from 'react-aria-components/I18nProvider';
+import { isSupportedLocale } from '../../lib/locales.ts';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -21,6 +23,10 @@ export default async function LocaleLayout({
   params,
 }: LocaleLayoutProps): Promise<React.JSX.Element> {
   const { locale } = await params;
+  if (!isSupportedLocale(locale)) {
+    notFound();
+  }
+
   const dir = isRTL(locale) ? 'rtl' : 'ltr';
 
   return (

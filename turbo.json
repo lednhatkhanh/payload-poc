@@ -3,20 +3,25 @@
   "ui": "tui",
   "tasks": {
     "generate:types": {
+      "description": "Generate TypeScript definitions for Payload collections and globals into @repo/payload-types.",
       "inputs": ["src/collections/**/*.ts", "src/globals/**/*.ts", "src/payload.config.ts"],
       "outputs": ["../../packages/payload-types/src/payload-types.ts"]
     },
     "generate:importmap": {
+      "description": "Regenerate the Payload CMS admin import map from custom React components.",
       "inputs": ["src/components/**/*.tsx", "src/payload.config.ts"],
       "outputs": ["src/app/(payload)/admin/importMap.js"]
     },
     "check-types": {
+      "description": "Run TypeScript type checking across workspace packages after Payload type generation.",
       "dependsOn": ["cms#generate:types", "^check-types"]
     },
     "lint": {
+      "description": "Run oxlint type-aware linting across the monorepo.",
       "dependsOn": ["cms#generate:types"]
     },
     "test": {
+      "description": "Run Vitest unit, UI, and Postgres integration tests across workspace packages.",
       "dependsOn": ["cms#generate:types"],
       "passThroughEnv": [
         "DATABASE_URL",
@@ -28,11 +33,13 @@
       ]
     },
     "build": {
+      "description": "Build production bundles for Next.js apps and workspace dependencies.",
       "dependsOn": ["cms#generate:types", "^build"],
       "outputs": [".next/**", "!.next/cache/**"],
       "passThroughEnv": ["DATABASE_URL", "PAYLOAD_SECRET", "NEXT_PUBLIC_CMS_URL", "CMS_URL"]
     },
     "dev": {
+      "description": "Start persistent local development servers across workspace apps.",
       "dependsOn": ["cms#generate:types"],
       "cache": false,
       "persistent": true

@@ -1,0 +1,67 @@
+import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import { notFound } from 'next/navigation';
+import type React from 'react';
+import { CountryPortalView } from '../../../../components/CountryPortalView.tsx';
+import { PortalChrome } from '../../../../components/PortalChrome.tsx';
+import {
+  getPublishedPages,
+  getTenantBySlug,
+  getTenantNavigation,
+  getTenantSiteSettings,
+} from '../../../../lib/cms.ts';
+import { DEFAULT_LOCALE, isSupportedLocale } from '../../../../lib/locales.ts';
+
+export const dynamic = 'force-dynamic';
+
+type CountryPortalPageProps = {
+  params: Promise<{
+    locale: string;
+    country: string;
+  }>;
+};
+
+export default async function CountryPortalPage({
+  params,
+}: CountryPortalPageProps): Promise<React.JSX.Element> {
+  const { locale, country } = await params;
+  const activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
+
+  let countryTenant: Tenant | null = null;
+  try {
+    countryTenant = await getTenantBySlug(country);
+  } catch {
+    countryTenant = null;
+  }
+
+  if (!countryTenant || countryTenant.isGlobal) {
+    notFound();
+  }
+
+  let siteSettings: SiteSetting | null = null;
+  let navigation: Navigation | null = null;
+  let pages: Page[] = [];
+
+  try {
+    [siteSettings, navigation, pages] = await Promise.all([
+      getTenantSiteSettings(countryTenant.id, activeLocale),
+      getTenantNavigation(countryTenant.id, activeLocale),
+      getPublishedPages({ locale: activeLocale, tenantId: countryTenant.id }),
+    ]);
+  } catch {
+    siteSettings = null;
+    navigation = null;
+    pages = [];
+  }
+
+  return (
+    <PortalChrome locale={activeLocale} navigation={navigation} siteSettings={siteSettings}>
+      <CountryPortalView
+        country={countryTenant}
+        locale={activeLocale}
+        navigation={navigation}
+        pages={pages}
+        siteSettings={siteSettings}
+      />
+    </PortalChrome>
+  );
+}

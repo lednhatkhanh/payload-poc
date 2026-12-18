@@ -5,12 +5,30 @@ import config from '../../src/payload.config.ts';
 
 describe('CMS starter pages boundary', () => {
   let payload: Payload;
+  let tenantId: number;
 
   beforeAll(async () => {
     payload = await getPayload({ config });
+    const tenant = await payload.create({
+      collection: 'tenants',
+      overrideAccess: true,
+      data: {
+        name: 'Starter Test Global',
+        slug: `starter-global-${Date.now()}`,
+        isGlobal: true,
+        defaultLocale: 'en',
+        enabledLocales: ['en'],
+      },
+    });
+    tenantId = tenant.id;
   });
 
   afterAll(async () => {
+    if (tenantId) {
+      await payload
+        .delete({ collection: 'tenants', id: tenantId, overrideAccess: true })
+        .catch(() => undefined);
+    }
     await payload.destroy();
     const db = payload.db as { pool?: { end?: () => Promise<void> } };
     await db.pool?.end?.();
@@ -24,6 +42,7 @@ describe('CMS starter pages boundary', () => {
       data: {
         title: 'ONE Global Container Shipping',
         slug,
+        tenant: tenantId,
         summary: 'Reliable ocean freight across global trade lanes.',
         published: true,
       },

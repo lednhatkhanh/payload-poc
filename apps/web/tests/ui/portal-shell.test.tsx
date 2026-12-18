@@ -8,6 +8,7 @@ describe('Web shipping portal shell UI boundary', () => {
   it('renders the ONE-inspired light portal shell with accessible navigation and starter CMS content', () => {
     const starterPage: Page = {
       id: 1,
+      tenant: 1,
       title: 'Global Ocean Freight Network',
       slug: 'home',
       summary: 'Reliable container shipping across 27 regional and global portals.',
@@ -34,6 +35,7 @@ describe('Web shipping portal shell UI boundary', () => {
       '/en/local-information',
     );
     expect(screen.getByRole('link', { name: 'Newsroom' })).toHaveAttribute('href', '/en/newsroom');
+    expect(screen.getByRole('button', { name: /Language/i })).toBeInTheDocument();
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Global Ocean Freight Network' }),

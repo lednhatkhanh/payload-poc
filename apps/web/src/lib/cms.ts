@@ -78,6 +78,7 @@ export async function getTenantSiteSettings(
 ): Promise<SiteSetting | null> {
   const result = await client.find({
     collection: 'site-settings',
+    depth: 1,
     limit: 1,
     locale,
     fallbackLocale: DEFAULT_LOCALE,

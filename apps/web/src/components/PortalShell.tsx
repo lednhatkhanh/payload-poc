@@ -1,7 +1,7 @@
 'use client';
 
 import type { Navigation, Page, SiteSetting } from '@repo/payload-types';
-import { AppLink, BrandButton } from '@repo/ui';
+import { AppLink, BrandButton, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
 import { PortalChrome } from './PortalChrome.tsx';
 
@@ -61,6 +61,18 @@ export function PortalShell({
               Explore Local Information Portals
             </AppLink>
           </div>
+          {siteSettings?.heroImage && typeof siteSettings.heroImage === 'object' ? (
+            <ResponsiveMedia
+              className="h-64"
+              figureClassName="mt-6"
+              media={siteSettings.heroImage}
+              preferredSize="hero"
+              priority
+              showCaption
+              sizes="(min-width: 1280px) 1088px, 100vw"
+              variant="hero"
+            />
+          ) : null}
         </section>
 
         {pages.length > 0 ? (

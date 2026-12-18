@@ -212,7 +212,12 @@ describe('web CMS @payloadcms/sdk client boundary', () => {
     expect(nav?.items?.[0]?.label).toBe('スケジュール');
 
     expect(
-      requests.some((url) => url.includes('/api/site-settings') && url.includes('locale=ja')),
+      requests.some(
+        (url) =>
+          url.includes('/api/site-settings') &&
+          url.includes('locale=ja') &&
+          url.includes('depth=1'),
+      ),
     ).toBe(true);
     expect(
       requests.some((url) => url.includes('/api/navigation') && url.includes('locale=ja')),

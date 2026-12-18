@@ -2,3 +2,7 @@
 @plugin "tailwindcss-react-aria-components";
 @import 'tw-animate-css';
 @import './tokens.css';
+
+@utility focal-point-object {
+  object-position: var(--focal-x, 50%) var(--focal-y, 50%);
+}

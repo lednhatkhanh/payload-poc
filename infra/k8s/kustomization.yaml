@@ -15,3 +15,4 @@ resources:
   - web-deployment.yaml
   - gateway.yaml
   - httproutes.yaml
+  - healthcheckpolicies.yaml

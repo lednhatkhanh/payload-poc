@@ -1,0 +1,49 @@
+# GKE Gateway API HealthCheckPolicies targeting `/api/health` because both apps
+# redirect `/` with HTTP 307 (`/admin` and `/en`), causing the default `/` probe to fail.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: cms-health-check
+  namespace: payload-poc
+  labels:
+    app.kubernetes.io/name: cms
+    app.kubernetes.io/part-of: payload-poc
+spec:
+  default:
+    checkIntervalSec: 10
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 3
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /api/health
+  targetRef:
+    group: ''
+    kind: Service
+    name: cms-service
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: web-health-check
+  namespace: payload-poc
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: payload-poc
+spec:
+  default:
+    checkIntervalSec: 10
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 3
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /api/health
+  targetRef:
+    group: ''
+    kind: Service
+    name: web-service

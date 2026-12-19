@@ -61,6 +61,8 @@ describe('CMS localization (en, vi, ja) & English fallback boundary', () => {
         slug: `port-ops-${runId}`,
         title: 'Japan Port Operations',
         summary: 'English fallback summary for Japan.',
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });

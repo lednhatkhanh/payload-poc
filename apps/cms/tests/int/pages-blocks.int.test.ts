@@ -297,7 +297,8 @@ describe('CMS modular pages, shipping blocks & localized block fallback', () => 
         slug,
         title: 'Vietnam Local Operations',
         summary: 'Vietnam offices, schedules, tariffs, and advisories.',
-        published: true,
+        _status: 'draft',
+        published: false,
         content: buildLexicalWithEmbeddedBlocks('Vietnam shipping guide overview.') as never,
         layout: [
           {
@@ -395,7 +396,8 @@ describe('CMS modular pages, shipping blocks & localized block fallback', () => 
         slug,
         title: 'Japan Local Operations',
         summary: 'Japan-only offices and charges.',
-        published: true,
+        _status: 'draft',
+        published: false,
         layout: [
           {
             blockType: 'localOffices',
@@ -494,6 +496,7 @@ describe('CMS modular pages, shipping blocks & localized block fallback', () => 
         tenant: vnTenantId,
         slug,
         title: 'Tariff Guide',
+        _status: 'published',
         published: true,
         layout: [
           {

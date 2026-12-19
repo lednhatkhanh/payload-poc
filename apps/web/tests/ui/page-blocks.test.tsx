@@ -378,6 +378,7 @@ describe('Shipping PageBlocks & RichText UI boundaries', () => {
       title: 'Vietnam Local Tariffs',
       slug: 'local-tariffs',
       summary: 'Official local charges for Vietnam export shipments.',
+      reviewStatus: 'approved',
       published: true,
       layout: [
         {

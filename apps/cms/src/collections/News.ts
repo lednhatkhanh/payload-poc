@@ -1,5 +1,13 @@
 import { type CollectionConfig, ValidationError } from 'payload';
 import { extractRelationId } from '../lib/relations.ts';
+import {
+  createEditorialAfterChangeHook,
+  createEditorialBeforeChangeHook,
+  editorialCreateAccess,
+  editorialReadAccess,
+  editorialReviewFields,
+  editorialUpdateAccess,
+} from '../workflows/editorialReview.ts';
 
 export const NEWS_CATEGORIES = [
   { label: 'Customer Advisory', value: 'advisory' },
@@ -13,24 +21,30 @@ export const News: CollectionConfig = {
   slug: 'news',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'category', 'published', 'publishedAt', 'updatedAt'],
+    defaultColumns: [
+      'title',
+      'slug',
+      'category',
+      'reviewStatus',
+      '_status',
+      'published',
+      'publishedAt',
+      'updatedAt',
+    ],
   },
   versions: {
     maxPerDoc: 50,
+    drafts: {
+      autosave: {
+        interval: 800,
+      },
+      schedulePublish: true,
+    },
   },
   access: {
-    read: ({ req }) => {
-      if (req.user) {
-        return true;
-      }
-      return {
-        published: {
-          equals: true,
-        },
-      };
-    },
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
+    read: editorialReadAccess,
+    create: editorialCreateAccess,
+    update: editorialUpdateAccess,
     delete: ({ req }) => Boolean(req.user),
   },
   hooks: {
@@ -76,6 +90,8 @@ export const News: CollectionConfig = {
         return data;
       },
     ],
+    beforeChange: [createEditorialBeforeChangeHook('news')],
+    afterChange: [createEditorialAfterChangeHook('news')],
   },
   fields: [
     {
@@ -111,12 +127,14 @@ export const News: CollectionConfig = {
     {
       name: 'published',
       type: 'checkbox',
-      defaultValue: true,
+      defaultValue: false,
       index: true,
       admin: {
         position: 'sidebar',
+        readOnly: true,
       },
     },
+    ...editorialReviewFields,
     {
       name: 'featuredImage',
       type: 'upload',

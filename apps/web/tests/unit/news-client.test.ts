@@ -27,6 +27,7 @@ function makeNews(overrides: Partial<News> = {}): News {
     title: 'Global Fleet Decarbonization Update',
     slug: 'fleet-decarbonization',
     category: 'sustainability',
+    reviewStatus: 'approved',
     published: true,
     publishedAt: '2026-12-18T08:00:00.000Z',
     summary: 'Progress toward zero-emission container shipping.',

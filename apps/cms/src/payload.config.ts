@@ -18,6 +18,7 @@ import { Tenants } from './collections/Tenants.ts';
 import { Users } from './collections/Users.ts';
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
+import { canQueueEditorialJobs, notifyEditorialReviewTask } from './workflows/editorialReview.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -37,7 +38,10 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
+      beforeDashboard: [
+        '@/components/AdminBanner.tsx#AdminBanner',
+        '@/components/PendingReviewsWidget.tsx#PendingReviewsWidget',
+      ],
     },
   },
   collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation],
@@ -71,6 +75,14 @@ export default buildConfig({
     push: process.env.NODE_ENV !== 'production',
   }),
   editor: lexicalEditor(),
+  jobs: {
+    access: {
+      queue: ({ req }) => canQueueEditorialJobs(req.user),
+      run: ({ req }) => canQueueEditorialJobs(req.user),
+      cancel: ({ req }) => canQueueEditorialJobs(req.user),
+    },
+    tasks: [notifyEditorialReviewTask],
+  },
   localization: {
     locales: [
       { label: 'English', code: 'en' },

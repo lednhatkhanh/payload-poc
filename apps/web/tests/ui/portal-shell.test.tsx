@@ -16,6 +16,7 @@ describe('Web shipping portal shell UI boundary', () => {
       title: 'Global Ocean Freight Network',
       slug: 'home',
       summary: 'Reliable container shipping across 27 regional and global portals.',
+      reviewStatus: 'approved',
       published: true,
       createdAt: '2026-12-18T00:00:00.000Z',
       updatedAt: '2026-12-18T00:00:00.000Z',

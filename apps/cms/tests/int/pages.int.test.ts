@@ -44,6 +44,8 @@ describe('CMS starter pages boundary', () => {
         slug,
         tenant: tenantId,
         summary: 'Reliable ocean freight across global trade lanes.',
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });

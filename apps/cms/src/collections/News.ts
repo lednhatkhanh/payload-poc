@@ -1,4 +1,8 @@
 import { type CollectionConfig, ValidationError } from 'payload';
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '../hooks/revalidate.ts';
 import { extractRelationId } from '../lib/relations.ts';
 
 export const NEWS_CATEGORIES = [
@@ -76,6 +80,8 @@ export const News: CollectionConfig = {
         return data;
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('news')],
+    afterDelete: [createRevalidateAfterDeleteHook('news')],
   },
   fields: [
     {

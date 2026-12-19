@@ -1,6 +1,8 @@
 import type { Navigation, News, SiteSetting, Tenant } from '@repo/payload-types';
+import { draftMode, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type React from 'react';
+import { LivePreviewNewsDetailView } from '../../../../../components/LivePreviewNewsDetailView.tsx';
 import { NewsDetailView } from '../../../../../components/NewsDetailView.tsx';
 import { PortalChrome } from '../../../../../components/PortalChrome.tsx';
 import {
@@ -10,6 +12,7 @@ import {
   getTenantSiteSettings,
 } from '../../../../../lib/cms.ts';
 import { DEFAULT_LOCALE, isSupportedLocale } from '../../../../../lib/locales.ts';
+import { resolvePublicCmsOrigin } from '../../../../../lib/preview.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +29,8 @@ export default async function NewsroomDetailPage({
 }: NewsroomDetailPageProps): Promise<React.JSX.Element> {
   const { locale, tenant, slug } = await params;
   const activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
+  const { isEnabled: isDraft } = await draftMode();
+  const cookieHeader = isDraft ? ((await headers()).get('cookie') ?? undefined) : undefined;
 
   let tenantDoc: Tenant | null = null;
   let article: News | null = null;
@@ -36,7 +41,12 @@ export default async function NewsroomDetailPage({
     tenantDoc = await getTenantBySlug(tenant);
     if (tenantDoc) {
       [article, siteSettings, navigation] = await Promise.all([
-        getPublishedNewsBySlug(slug, { locale: activeLocale, tenantId: tenantDoc.id }),
+        getPublishedNewsBySlug(slug, {
+          cookie: cookieHeader,
+          draft: isDraft,
+          locale: activeLocale,
+          tenantId: tenantDoc.id,
+        }),
         getTenantSiteSettings(tenantDoc.id, activeLocale),
         getTenantNavigation(tenantDoc.id, activeLocale),
       ]);
@@ -54,13 +64,24 @@ export default async function NewsroomDetailPage({
 
   return (
     <PortalChrome locale={activeLocale} navigation={navigation} siteSettings={siteSettings}>
-      <NewsDetailView
-        article={article}
-        backHref={`/${activeLocale}/newsroom`}
-        backLabel="Back to Newsroom"
-        locale={activeLocale}
-        tenant={tenantDoc}
-      />
+      {isDraft ? (
+        <LivePreviewNewsDetailView
+          article={article}
+          backHref={`/${activeLocale}/newsroom`}
+          backLabel="Back to Newsroom"
+          locale={activeLocale}
+          serverURL={resolvePublicCmsOrigin()}
+          tenant={tenantDoc}
+        />
+      ) : (
+        <NewsDetailView
+          article={article}
+          backHref={`/${activeLocale}/newsroom`}
+          backLabel="Back to Newsroom"
+          locale={activeLocale}
+          tenant={tenantDoc}
+        />
+      )}
     </PortalChrome>
   );
 }

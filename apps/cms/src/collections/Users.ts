@@ -1,9 +1,14 @@
 import type { CollectionConfig } from 'payload';
 import { isGlobalAdmin } from '../access/roles.ts';
+import { resolveAuthCookieOptions } from '../lib/preview.ts';
+
+const authCookies = resolveAuthCookieOptions();
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  auth: true,
+  auth: {
+    cookies: authCookies,
+  },
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'globalRoles'],

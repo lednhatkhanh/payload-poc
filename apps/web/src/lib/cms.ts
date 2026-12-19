@@ -14,10 +14,15 @@ import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts';
 
 export type CmsClientOptions = {
   baseURL?: string;
+  cookie?: string;
   fetch?: typeof globalThis.fetch;
+  headers?: HeadersInit;
 };
 
 export type PageQueryOptions = {
+  cookie?: string;
+  draft?: boolean;
+  headers?: HeadersInit;
   locale?: SupportedLocale;
   tenantId?: number | string;
 };
@@ -41,11 +46,28 @@ function resolveCmsApiUrl(): string {
   return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
 }
 
+function buildHeaders(headers?: HeadersInit, cookie?: string): Record<string, string> | undefined {
+  if (!headers && !cookie) {
+    return undefined;
+  }
+  const merged = new Headers(headers);
+  if (cookie && !merged.has('cookie')) {
+    merged.set('cookie', cookie);
+  }
+  const record: Record<string, string> = {};
+  merged.forEach((value, key) => {
+    record[key] = value;
+  });
+  return record;
+}
+
 /**
  * Creates a typed `@payloadcms/sdk` REST client bound to `@repo/payload-types`'s `Config`.
  */
 export function createCmsClient(options: CmsClientOptions = {}): PayloadSDK<Config> {
+  const headers = buildHeaders(options.headers, options.cookie);
   return new PayloadSDK<Config>({
+    baseInit: headers ? { headers } : undefined,
     baseURL: options.baseURL ?? resolveCmsApiUrl(),
     fetch: options.fetch,
   });
@@ -161,21 +183,41 @@ export async function getPublishedPageBySlug(
     : (maybeClient ?? createCmsClient());
   const options: PageQueryOptions = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
 
-  const conditions: Where[] = [{ slug: { equals: slug } }, { published: { equals: true } }];
+  const conditions: Where[] = [{ slug: { equals: slug } }];
+  if (!options.draft) {
+    conditions.push({ published: { equals: true } });
+  }
   if (options.tenantId !== undefined) {
     conditions.push({ tenant: { equals: options.tenantId } });
   }
 
-  const result = await client.find({
-    collection: 'pages',
-    depth: 2,
-    limit: 1,
-    locale: options.locale ?? DEFAULT_LOCALE,
-    fallbackLocale: DEFAULT_LOCALE,
-    where: {
-      and: conditions,
+  const requestHeaders = buildHeaders(options.headers, options.cookie);
+  const init: RequestInit | undefined =
+    options.draft || requestHeaders
+      ? {
+          ...(options.draft ? { cache: 'no-store' as const } : {}),
+          ...(requestHeaders ? { headers: requestHeaders } : {}),
+        }
+      : {
+          next: {
+            tags: ['pages'],
+          },
+        };
+
+  const result = await client.find(
+    {
+      collection: 'pages',
+      depth: 2,
+      ...(options.draft ? { draft: true } : {}),
+      limit: 1,
+      locale: options.locale ?? DEFAULT_LOCALE,
+      fallbackLocale: DEFAULT_LOCALE,
+      where: {
+        and: conditions,
+      },
     },
-  });
+    init,
+  );
 
   return result.docs[0] ?? null;
 }
@@ -260,7 +302,10 @@ export async function getPublishedNewsBySlug(
     maybeClient,
   );
 
-  const conditions: Where[] = [{ slug: { equals: slug } }, { published: { equals: true } }];
+  const conditions: Where[] = [{ slug: { equals: slug } }];
+  if (!options.draft) {
+    conditions.push({ published: { equals: true } });
+  }
   if (options.tenantId !== undefined) {
     conditions.push({ tenant: { equals: options.tenantId } });
   }
@@ -268,16 +313,33 @@ export async function getPublishedNewsBySlug(
     conditions.push({ category: { equals: options.category } });
   }
 
-  const result = await client.find({
-    collection: 'news',
-    depth: options.depth ?? 2,
-    limit: 1,
-    locale: options.locale ?? DEFAULT_LOCALE,
-    fallbackLocale: DEFAULT_LOCALE,
-    where: {
-      and: conditions,
+  const requestHeaders = buildHeaders(options.headers, options.cookie);
+  const init: RequestInit | undefined =
+    options.draft || requestHeaders
+      ? {
+          ...(options.draft ? { cache: 'no-store' as const } : {}),
+          ...(requestHeaders ? { headers: requestHeaders } : {}),
+        }
+      : {
+          next: {
+            tags: ['news'],
+          },
+        };
+
+  const result = await client.find(
+    {
+      collection: 'news',
+      depth: options.depth ?? 2,
+      ...(options.draft ? { draft: true } : {}),
+      limit: 1,
+      locale: options.locale ?? DEFAULT_LOCALE,
+      fallbackLocale: DEFAULT_LOCALE,
+      where: {
+        and: conditions,
+      },
     },
-  });
+    init,
+  );
 
   return result.docs[0] ?? null;
 }

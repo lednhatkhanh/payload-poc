@@ -8,6 +8,8 @@
         "src/blocks/**/*.ts",
         "src/collections/**/*.ts",
         "src/globals/**/*.ts",
+        "src/hooks/**/*.ts",
+        "src/lib/**/*.ts",
         "src/plugins/**/*.ts",
         "src/payload.config.ts"
       ],
@@ -37,14 +39,25 @@
         "TESTCONTAINERS_*",
         "PAYLOAD_SECRET",
         "NEXT_PUBLIC_CMS_URL",
-        "CMS_URL"
+        "CMS_URL",
+        "WEB_URL",
+        "DRAFT_PREVIEW_SECRET",
+        "REVALIDATION_SECRET"
       ]
     },
     "build": {
       "description": "Build production bundles for Next.js apps and workspace dependencies.",
       "dependsOn": ["cms#generate:types", "^build"],
       "outputs": [".next/**", "!.next/cache/**"],
-      "passThroughEnv": ["DATABASE_URL", "PAYLOAD_SECRET", "NEXT_PUBLIC_CMS_URL", "CMS_URL"]
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "PAYLOAD_SECRET",
+        "NEXT_PUBLIC_CMS_URL",
+        "CMS_URL",
+        "WEB_URL",
+        "DRAFT_PREVIEW_SECRET",
+        "REVALIDATION_SECRET"
+      ]
     },
     "dev": {
       "description": "Start persistent local development servers across workspace apps.",

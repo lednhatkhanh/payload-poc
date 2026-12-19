@@ -1,7 +1,9 @@
 import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import { draftMode, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type React from 'react';
 import { CmsPageView } from '../../../../../components/CmsPageView.tsx';
+import { LivePreviewPageView } from '../../../../../components/LivePreviewPageView.tsx';
 import { PortalChrome } from '../../../../../components/PortalChrome.tsx';
 import {
   getPublishedPageBySlug,
@@ -10,6 +12,7 @@ import {
   getTenantSiteSettings,
 } from '../../../../../lib/cms.ts';
 import { DEFAULT_LOCALE, isSupportedLocale } from '../../../../../lib/locales.ts';
+import { resolvePublicCmsOrigin } from '../../../../../lib/preview.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +30,8 @@ export default async function CountrySubpage({
   const { locale, country, slug } = await params;
   const activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
   const slugPath = slug.join('/');
+  const { isEnabled: isDraft } = await draftMode();
+  const cookieHeader = isDraft ? ((await headers()).get('cookie') ?? undefined) : undefined;
 
   let countryTenant: Tenant | null = null;
   try {
@@ -45,7 +50,12 @@ export default async function CountrySubpage({
 
   try {
     [page, siteSettings, navigation] = await Promise.all([
-      getPublishedPageBySlug(slugPath, { locale: activeLocale, tenantId: countryTenant.id }),
+      getPublishedPageBySlug(slugPath, {
+        cookie: cookieHeader,
+        draft: isDraft,
+        locale: activeLocale,
+        tenantId: countryTenant.id,
+      }),
       getTenantSiteSettings(countryTenant.id, activeLocale),
       getTenantNavigation(countryTenant.id, activeLocale),
     ]);
@@ -59,7 +69,16 @@ export default async function CountrySubpage({
 
   return (
     <PortalChrome locale={activeLocale} navigation={navigation} siteSettings={siteSettings}>
-      <CmsPageView country={countryTenant} locale={activeLocale} page={page} />
+      {isDraft ? (
+        <LivePreviewPageView
+          country={countryTenant}
+          locale={activeLocale}
+          page={page}
+          serverURL={resolvePublicCmsOrigin()}
+        />
+      ) : (
+        <CmsPageView country={countryTenant} locale={activeLocale} page={page} />
+      )}
     </PortalChrome>
   );
 }

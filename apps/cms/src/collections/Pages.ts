@@ -1,6 +1,10 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { type CollectionConfig, ValidationError } from 'payload';
 import { shippingEmbeddedBlocks, shippingPageBlocks } from '../blocks/index.ts';
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '../hooks/revalidate.ts';
 import { extractRelationId } from '../lib/relations.ts';
 
 export const Pages: CollectionConfig = {
@@ -70,6 +74,8 @@ export const Pages: CollectionConfig = {
         return data;
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('pages')],
+    afterDelete: [createRevalidateAfterDeleteHook('pages')],
   },
   fields: [
     {

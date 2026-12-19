@@ -4,6 +4,7 @@ import {
   buildLocalizedPath,
   DEFAULT_LOCALE,
   isSupportedLocale,
+  localizeInternalHref,
   SUPPORTED_LOCALES,
 } from '../../src/lib/locales.ts';
 import { groupCountriesByRegion, SHIPPING_REGIONS } from '../../src/lib/regions.ts';
@@ -38,6 +39,30 @@ describe('locale & path utilities boundary', () => {
     expect(buildLocalizedPath('/vi', 'en')).toBe('/en');
     expect(buildLocalizedPath('/', 'ja')).toBe('/ja');
     expect(buildLocalizedPath('/local-information', 'vi')).toBe('/vi/local-information');
+  });
+
+  it('localizes internal hrefs while preserving query strings, hashes, and safe external URLs', () => {
+    expect(localizeInternalHref('/en/services', 'ja')).toBe('/ja/services');
+    expect(localizeInternalHref('/en/services', 'vi')).toBe('/vi/services');
+    expect(localizeInternalHref('/en/local-information/vn?tab=export#schedules', 'ja')).toBe(
+      '/ja/local-information/vn?tab=export#schedules',
+    );
+    expect(localizeInternalHref('/en', 'ja')).toBe('/ja');
+    expect(localizeInternalHref('/services', 'vi')).toBe('/vi/services');
+
+    expect(localizeInternalHref('https://www.one-line.com/en', 'ja')).toBe(
+      'https://www.one-line.com/en',
+    );
+    expect(localizeInternalHref('mailto:support@one-poc.example', 'vi')).toBe(
+      'mailto:support@one-poc.example',
+    );
+    expect(localizeInternalHref('tel:+6560000000', 'ja')).toBe('tel:+6560000000');
+    expect(localizeInternalHref('#track', 'ja')).toBe('#track');
+
+    expect(localizeInternalHref('javascript:alert(1)', 'en')).toBeNull();
+    expect(localizeInternalHref('//evil.example/phish', 'en')).toBeNull();
+    expect(localizeInternalHref('   ', 'en')).toBeNull();
+    expect(localizeInternalHref(null, 'en')).toBeNull();
   });
 });
 

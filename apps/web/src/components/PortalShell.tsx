@@ -13,12 +13,23 @@ import {
   IconShip,
   ResponsiveMedia,
 } from '@repo/ui';
+import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useState } from 'react';
+import { localizeInternalHref } from '../lib/locales.ts';
 import { DynamicForm } from './DynamicForm.tsx';
 import { PageBlocks, PageRichText } from './PageBlocks.tsx';
 import { PortalChrome } from './PortalChrome.tsx';
 import { sanitizeHref } from './RichText.tsx';
+
+type TrackingResult = {
+  eta: string;
+  reference: string;
+  route: string;
+  service: string;
+  status: string;
+  vessel: string;
+};
 
 export type PortalShellProps = {
   forms?: Form[];
@@ -82,8 +93,11 @@ export function PortalShell({
   siteSettings,
   starterPage,
 }: PortalShellProps): React.JSX.Element {
+  const router = useRouter();
   const basePath = `/${locale}`;
   const [activeTab, setActiveTab] = useState<(typeof QUICK_OPS_TABS)[number]['id']>('track');
+  const [quickQuery, setQuickQuery] = useState('');
+  const [trackingResult, setTrackingResult] = useState<TrackingResult | null>(null);
 
   const rawLayout = starterPage?.layout ?? [];
   const leadingHero: HeroBlock | null =
@@ -104,10 +118,54 @@ export function PortalShell({
         ? leadingHero.media
         : null;
 
-  const secondaryCtaHref = sanitizeHref(leadingHero?.ctaHref) ?? `${basePath}/local-information`;
+  const secondaryCtaHref =
+    localizeInternalHref(sanitizeHref(leadingHero?.ctaHref), locale) ??
+    `${basePath}/local-information`;
   const secondaryCtaLabel = leadingHero?.ctaLabel ?? 'Explore Local Information Portals';
 
   const currentTab = QUICK_OPS_TABS.find((tab) => tab.id === activeTab) ?? QUICK_OPS_TABS[0];
+  const generalForms = forms.filter((form) => form.slug !== 'contact-our-sales-team');
+  const hasSalesForm = forms.some((form) => form.slug === 'contact-our-sales-team');
+
+  function handleHeroSchedule(): void {
+    if (onQuickAction) {
+      onQuickAction();
+      return;
+    }
+    router.push(`${basePath}/services`);
+  }
+
+  function handleQuickOpsAction(): void {
+    if (onQuickAction) {
+      onQuickAction();
+      return;
+    }
+
+    if (activeTab === 'track') {
+      const reference = quickQuery.trim().toUpperCase() || 'ONEU1234567';
+      setTrackingResult({
+        eta: '14 Jan 2027',
+        reference,
+        route: 'Cat Lai (VN) → Rotterdam (NL)',
+        service: 'FP2 Europe Express',
+        status: 'In Transit — On Schedule',
+        vessel: 'ONE APUS',
+      });
+      return;
+    }
+
+    if (activeTab === 'schedules') {
+      router.push(`${basePath}/services`);
+      return;
+    }
+
+    router.push(`${basePath}/contact-us/contact-our-sales-team`);
+  }
+
+  function handleQuickOpsSubmit(event: React.FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    handleQuickOpsAction();
+  }
 
   return (
     <PortalChrome
@@ -162,7 +220,7 @@ export function PortalShell({
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <BrandButton size="lg" variant="hero" onPress={onQuickAction}>
+                <BrandButton size="lg" variant="hero" onPress={handleHeroSchedule}>
                   Find Vessel Schedule
                   <IconArrowRight className="h-4 w-4" />
                 </BrandButton>
@@ -196,7 +254,10 @@ export function PortalShell({
                     key={tab.id}
                     id={tab.id === 'track' ? undefined : tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setTrackingResult(null);
+                    }}
                     className={cn(
                       'inline-flex cursor-pointer items-center gap-2 rounded-t-xl border-b-2 px-4 py-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand',
                       isSelected
@@ -211,12 +272,23 @@ export function PortalShell({
               })}
             </div>
 
-            <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+            <form
+              className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6"
+              onSubmit={handleQuickOpsSubmit}
+            >
               <div className="flex-1">
-                <p className="text-sm font-medium text-ink-muted">{currentTab.placeholder}</p>
+                <input
+                  id="quick-ops-input"
+                  aria-label={currentTab.label}
+                  type="text"
+                  value={quickQuery}
+                  placeholder={currentTab.placeholder}
+                  onChange={(event) => setQuickQuery(event.target.value)}
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-ink transition-colors outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand"
+                />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <BrandButton size="md" variant="primary" onPress={onQuickAction}>
+                <BrandButton size="md" variant="primary" onPress={handleQuickOpsAction}>
                   {currentTab.cta}
                   <IconArrowRight className="h-4 w-4" />
                 </BrandButton>
@@ -224,7 +296,48 @@ export function PortalShell({
                   Country Portals
                 </AppLink>
               </div>
-            </div>
+            </form>
+
+            {trackingResult ? (
+              <output className="mx-5 mb-5 flex flex-col gap-3 rounded-xl border border-success-border bg-success-tint px-4 py-3.5 sm:mx-6 sm:mb-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-sm font-bold text-ink">
+                      {trackingResult.reference}
+                    </span>
+                    <span className="rounded-full border border-success-border bg-surface px-2.5 py-0.5 text-xs font-semibold text-success">
+                      {trackingResult.status}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTrackingResult(null)}
+                    className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <dl className="grid gap-2 text-xs text-ink-muted sm:grid-cols-3">
+                  <div>
+                    <dt className="font-semibold text-ink-subtle">Vessel &amp; Service</dt>
+                    <dd className="font-medium text-ink">
+                      {trackingResult.vessel} • {trackingResult.service}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-ink-subtle">Route</dt>
+                    <dd className="font-medium text-ink">{trackingResult.route}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-ink-subtle">Estimated Arrival</dt>
+                    <dd className="font-medium text-ink">{trackingResult.eta}</dd>
+                  </div>
+                </dl>
+                <p className="text-xs text-ink-subtle">
+                  Demo data — live ERP tracking out of POC scope.
+                </p>
+              </output>
+            ) : null}
 
             <div className="grid grid-cols-2 divide-x divide-y divide-border border-t border-border bg-surface-muted sm:grid-cols-4 sm:divide-y-0">
               {NETWORK_METRICS.map((metric) => (
@@ -308,7 +421,7 @@ export function PortalShell({
         </div>
 
         {/* Dedicated Online Shipping Forms Band */}
-        {forms.length > 0 ? (
+        {generalForms.length > 0 || hasSalesForm ? (
           <section
             aria-label="Global shipping forms"
             className="border-t border-border bg-surface-subtle py-14 lg:py-16"
@@ -327,9 +440,35 @@ export function PortalShell({
                 </p>
               </header>
               <div className="grid gap-6 md:grid-cols-2">
-                {forms.map((form) => (
+                {generalForms.map((form) => (
                   <DynamicForm key={form.id} form={form} locale={locale} />
                 ))}
+                {hasSalesForm ? (
+                  <article className="flex flex-col justify-between gap-6 rounded-2xl border border-t-4 border-border border-t-brand bg-surface p-6 card-elevated lg:p-8">
+                    <div className="flex flex-col gap-3">
+                      <span className="w-fit rounded-md bg-brand-tint px-2.5 py-0.5 text-xs font-semibold tracking-wide text-brand uppercase">
+                        Guided 2-Step Wizard
+                      </span>
+                      <h3 className="font-display text-xl font-bold tracking-tight text-ink">
+                        Contact Our Sales Team
+                      </h3>
+                      <p className="text-sm leading-relaxed text-ink-muted">
+                        Need container rate quotations, contract allocations, or trade-lane
+                        advisory? Launch our guided 2-step sales inquiry wizard routed to your
+                        regional desk.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 border-t border-border pt-5">
+                      <AppLink href={`${basePath}/contact-us/contact-our-sales-team`} variant="cta">
+                        Launch 2-Step Sales Inquiry
+                        <IconArrowRight className="h-4 w-4" />
+                      </AppLink>
+                      <AppLink href={`${basePath}/contact-us`} variant="inline">
+                        Browse Local Offices
+                      </AppLink>
+                    </div>
+                  </article>
+                ) : null}
               </div>
             </div>
           </section>

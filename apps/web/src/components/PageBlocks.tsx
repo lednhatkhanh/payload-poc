@@ -24,6 +24,7 @@ import {
   ResponsiveMedia,
 } from '@repo/ui';
 import type React from 'react';
+import { localizeInternalHref } from '../lib/locales.ts';
 import { RichText, sanitizeHref } from './RichText.tsx';
 
 export type PageLayoutBlock = NonNullable<Page['layout']>[number];
@@ -69,8 +70,8 @@ const ADVISORY_LABELS: Record<AdvisoryBannerBlock['severity'], string> = {
   urgent: 'Urgent',
 };
 
-function HeroBlockView({ block }: { block: HeroBlock }): React.JSX.Element {
-  const safeHref = sanitizeHref(block.ctaHref);
+function HeroBlockView({ block, locale }: { block: HeroBlock; locale: string }): React.JSX.Element {
+  const safeHref = localizeInternalHref(sanitizeHref(block.ctaHref), locale);
   const hasMedia = Boolean(block.media && typeof block.media === 'object');
 
   return (
@@ -121,7 +122,13 @@ function HeroBlockView({ block }: { block: HeroBlock }): React.JSX.Element {
   );
 }
 
-function ServiceGridBlockView({ block }: { block: ServiceGridBlock }): React.JSX.Element {
+function ServiceGridBlockView({
+  block,
+  locale,
+}: {
+  block: ServiceGridBlock;
+  locale: string;
+}): React.JSX.Element {
   const services = block.services ?? [];
 
   return (
@@ -144,7 +151,7 @@ function ServiceGridBlockView({ block }: { block: ServiceGridBlock }): React.JSX
 
       <div className="grid gap-6 md:grid-cols-3">
         {services.map((service, index) => {
-          const safeHref = sanitizeHref(service.href);
+          const safeHref = localizeInternalHref(sanitizeHref(service.href), locale);
           const fallbackSrc =
             SERVICE_FALLBACK_IMAGES[index % SERVICE_FALLBACK_IMAGES.length] ??
             SERVICE_FALLBACK_IMAGES[0];
@@ -449,9 +456,15 @@ function LocalChargesTariffsBlockView({
   );
 }
 
-function AdvisoryBannerBlockView({ block }: { block: AdvisoryBannerBlock }): React.JSX.Element {
+function AdvisoryBannerBlockView({
+  block,
+  locale,
+}: {
+  block: AdvisoryBannerBlock;
+  locale: string;
+}): React.JSX.Element {
   const severity = block.severity ?? 'info';
-  const safeHref = sanitizeHref(block.linkHref);
+  const safeHref = localizeInternalHref(sanitizeHref(block.linkHref), locale);
   const IconComponent = severity === 'info' ? IconInfo : IconAlertTriangle;
 
   return (
@@ -494,42 +507,56 @@ function AdvisoryBannerBlockView({ block }: { block: AdvisoryBannerBlock }): Rea
   );
 }
 
-function renderEmbeddedShippingBlock(
-  fields: Record<string, unknown>,
-  key: string,
-): React.ReactNode {
-  const blockType = fields.blockType;
+function createEmbeddedShippingBlockRenderer(locale: string) {
+  return function renderEmbeddedShippingBlock(
+    fields: Record<string, unknown>,
+    key: string,
+  ): React.ReactNode {
+    const blockType = fields.blockType;
 
-  if (blockType === 'advisoryBanner') {
-    return <AdvisoryBannerBlockView key={key} block={fields as unknown as AdvisoryBannerBlock} />;
-  }
-  if (blockType === 'localOffices') {
-    return <LocalOfficesBlockView key={key} block={fields as unknown as LocalOfficesBlock} />;
-  }
-  if (blockType === 'schedulesCutoffs') {
-    return (
-      <SchedulesCutoffsBlockView key={key} block={fields as unknown as SchedulesCutoffsBlock} />
-    );
-  }
-  if (blockType === 'localChargesTariffs') {
-    return (
-      <LocalChargesTariffsBlockView
-        key={key}
-        block={fields as unknown as LocalChargesTariffsBlock}
-      />
-    );
-  }
-  return null;
+    if (blockType === 'advisoryBanner') {
+      return (
+        <AdvisoryBannerBlockView
+          key={key}
+          block={fields as unknown as AdvisoryBannerBlock}
+          locale={locale}
+        />
+      );
+    }
+    if (blockType === 'localOffices') {
+      return <LocalOfficesBlockView key={key} block={fields as unknown as LocalOfficesBlock} />;
+    }
+    if (blockType === 'schedulesCutoffs') {
+      return (
+        <SchedulesCutoffsBlockView key={key} block={fields as unknown as SchedulesCutoffsBlock} />
+      );
+    }
+    if (blockType === 'localChargesTariffs') {
+      return (
+        <LocalChargesTariffsBlockView
+          key={key}
+          block={fields as unknown as LocalChargesTariffsBlock}
+        />
+      );
+    }
+    return null;
+  };
 }
 
-function RichContentBlockView({ block }: { block: RichContentBlock }): React.JSX.Element {
+function RichContentBlockView({
+  block,
+  locale,
+}: {
+  block: RichContentBlock;
+  locale: string;
+}): React.JSX.Element {
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 card-elevated lg:p-8">
       {block.heading ? (
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{block.heading}</h2>
       ) : null}
       <div className="max-w-3xl">
-        <RichText content={block.body} renderBlock={renderEmbeddedShippingBlock} />
+        <RichText content={block.body} renderBlock={createEmbeddedShippingBlockRenderer(locale)} />
       </div>
     </section>
   );
@@ -541,17 +568,21 @@ function RichContentBlockView({ block }: { block: RichContentBlock }): React.JSX
 export function PageRichText({
   className,
   content,
-  locale: _locale,
+  locale,
 }: PageRichTextProps): React.JSX.Element | null {
   return (
-    <RichText className={className} content={content} renderBlock={renderEmbeddedShippingBlock} />
+    <RichText
+      className={className}
+      content={content}
+      renderBlock={createEmbeddedShippingBlockRenderer(locale)}
+    />
   );
 }
 
 /**
  * Renders the modular shipping `layout` blocks attached to a published CMS `Page`.
  */
-export function PageBlocks({ blocks, locale: _locale }: PageBlocksProps): React.JSX.Element | null {
+export function PageBlocks({ blocks, locale }: PageBlocksProps): React.JSX.Element | null {
   if (!Array.isArray(blocks) || blocks.length === 0) {
     return null;
   }
@@ -562,9 +593,9 @@ export function PageBlocks({ blocks, locale: _locale }: PageBlocksProps): React.
         const key = block.id ?? `${block.blockType}-${index}`;
         switch (block.blockType) {
           case 'hero':
-            return <HeroBlockView key={key} block={block} />;
+            return <HeroBlockView key={key} block={block} locale={locale} />;
           case 'serviceGrid':
-            return <ServiceGridBlockView key={key} block={block} />;
+            return <ServiceGridBlockView key={key} block={block} locale={locale} />;
           case 'localOffices':
             return <LocalOfficesBlockView key={key} block={block} />;
           case 'schedulesCutoffs':
@@ -572,9 +603,9 @@ export function PageBlocks({ blocks, locale: _locale }: PageBlocksProps): React.
           case 'localChargesTariffs':
             return <LocalChargesTariffsBlockView key={key} block={block} />;
           case 'advisoryBanner':
-            return <AdvisoryBannerBlockView key={key} block={block} />;
+            return <AdvisoryBannerBlockView key={key} block={block} locale={locale} />;
           case 'richContent':
-            return <RichContentBlockView key={key} block={block} />;
+            return <RichContentBlockView key={key} block={block} locale={locale} />;
         }
       })}
     </div>

@@ -2,10 +2,42 @@
 
 import type { Navigation, SiteSetting } from '@repo/payload-types';
 import { AppLink, BrandButton, IconGlobe, IconShip, ResponsiveMedia } from '@repo/ui';
+import { useRouter } from 'next/navigation';
 import type React from 'react';
+import {
+  DEFAULT_LOCALE,
+  isSupportedLocale,
+  localizeInternalHref,
+  type SupportedLocale,
+} from '../lib/locales.ts';
 import { LocaleSwitcher } from './LocaleSwitcher.tsx';
 
-const QUICK_ACTIONS = ['Price', 'Book', 'Track', 'Schedule'] as const;
+type NavEntry = {
+  href: string;
+  key: string;
+  label: string;
+};
+
+const CORE_FALLBACK_LABELS: Record<
+  'local-information' | 'newsroom' | 'contact-us',
+  Record<SupportedLocale, string>
+> = {
+  'local-information': {
+    en: 'Local Information',
+    vi: 'Thông tin địa phương',
+    ja: '各国ローカル情報',
+  },
+  newsroom: {
+    en: 'Newsroom',
+    vi: 'Tin tức',
+    ja: 'ニュースルーム',
+  },
+  'contact-us': {
+    en: 'Contact Us',
+    vi: 'Liên hệ',
+    ja: 'お問い合わせ',
+  },
+};
 
 const FOOTER_REGIONS = [
   { label: 'Asia Pacific', slug: 'sg' },
@@ -13,6 +45,70 @@ const FOOTER_REGIONS = [
   { label: 'Japan', slug: 'jp' },
   { label: 'Europe (Germany)', slug: 'de' },
 ] as const;
+
+function normalizeNavPath(href: string): string {
+  const withoutHash = href.split('#')[0] ?? href;
+  const withoutQuery = withoutHash.split('?')[0] ?? withoutHash;
+  if (withoutQuery.length > 1 && withoutQuery.endsWith('/')) {
+    return withoutQuery.slice(0, -1);
+  }
+  return withoutQuery;
+}
+
+function resolvePrimaryNavItems(
+  navigation: Navigation | null | undefined,
+  locale: string,
+): NavEntry[] {
+  const activeLocale: SupportedLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
+  const basePath = `/${activeLocale}`;
+  const seenPaths = new Set<string>();
+  const resolved: NavEntry[] = [];
+
+  for (const item of navigation?.items ?? []) {
+    const localizedHref = localizeInternalHref(item.href, activeLocale);
+    if (!localizedHref) {
+      continue;
+    }
+    const normalizedPath = normalizeNavPath(localizedHref);
+    if (seenPaths.has(normalizedPath)) {
+      continue;
+    }
+    seenPaths.add(normalizedPath);
+    resolved.push({
+      href: localizedHref,
+      key: item.id ?? normalizedPath,
+      label: item.label,
+    });
+  }
+
+  const fallbackCoreItems: NavEntry[] = [
+    {
+      href: `${basePath}/local-information`,
+      key: 'fallback-local-information',
+      label: CORE_FALLBACK_LABELS['local-information'][activeLocale],
+    },
+    {
+      href: `${basePath}/newsroom`,
+      key: 'fallback-newsroom',
+      label: CORE_FALLBACK_LABELS.newsroom[activeLocale],
+    },
+    {
+      href: `${basePath}/contact-us`,
+      key: 'fallback-contact-us',
+      label: CORE_FALLBACK_LABELS['contact-us'][activeLocale],
+    },
+  ];
+
+  for (const coreItem of fallbackCoreItems) {
+    const normalizedPath = normalizeNavPath(coreItem.href);
+    if (!seenPaths.has(normalizedPath)) {
+      seenPaths.add(normalizedPath);
+      resolved.push(coreItem);
+    }
+  }
+
+  return resolved;
+}
 
 export type PortalChromeProps = {
   children: React.ReactNode;
@@ -32,9 +128,35 @@ export function PortalChrome({
   onQuickAction,
   siteSettings,
 }: PortalChromeProps): React.JSX.Element {
+  const router = useRouter();
   const basePath = `/${locale}`;
-  const customNavItems = navigation?.items ?? [];
-  const hasContactNav = customNavItems.some((item) => item.href.includes('/contact-us'));
+  const primaryNavItems = resolvePrimaryNavItems(navigation, locale);
+
+  const quickActions = [
+    { label: 'Price', href: `${basePath}/contact-us/contact-our-sales-team` },
+    { label: 'Book', href: `${basePath}/contact-us/contact-our-sales-team` },
+    { label: 'Track', href: `${basePath}#track` },
+    { label: 'Schedule', href: `${basePath}/services` },
+  ] as const;
+
+  function handleTrackCargo(): void {
+    if (onQuickAction) {
+      onQuickAction();
+      return;
+    }
+
+    const trackSection = document.getElementById('track');
+    if (trackSection) {
+      trackSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const quickOpsInput = document.getElementById('quick-ops-input');
+      if (quickOpsInput instanceof HTMLInputElement) {
+        quickOpsInput.focus();
+      }
+      return;
+    }
+
+    router.push(`${basePath}#track`);
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted text-ink">
@@ -49,13 +171,9 @@ export function PortalChrome({
             </span>
             <div className="flex items-center gap-3">
               <div className="hidden items-center gap-1 sm:flex">
-                {QUICK_ACTIONS.map((action) => (
-                  <AppLink
-                    key={action}
-                    href={`${basePath}#${action.toLowerCase()}`}
-                    variant="action-dark"
-                  >
-                    {action}
+                {quickActions.map((action) => (
+                  <AppLink key={action.label} href={action.href} variant="action-dark">
+                    {action.label}
                   </AppLink>
                 ))}
               </div>
@@ -96,23 +214,12 @@ export function PortalChrome({
             </AppLink>
 
             <nav aria-label="Primary" className="flex flex-wrap items-center gap-5 lg:gap-7">
-              <AppLink href={`${basePath}/local-information`} variant="nav">
-                Local Information
-              </AppLink>
-              <AppLink href={`${basePath}/newsroom`} variant="nav">
-                Newsroom
-              </AppLink>
-              {!hasContactNav ? (
-                <AppLink href={`${basePath}/contact-us`} variant="nav">
-                  Contact Us
-                </AppLink>
-              ) : null}
-              {customNavItems.map((item) => (
-                <AppLink key={item.id ?? item.href} href={item.href} variant="nav">
+              {primaryNavItems.map((item) => (
+                <AppLink key={item.key} href={item.href} variant="nav">
                   {item.label}
                 </AppLink>
               ))}
-              <BrandButton size="md" variant="primary" onPress={onQuickAction}>
+              <BrandButton size="md" variant="primary" onPress={handleTrackCargo}>
                 <IconShip className="h-4 w-4" />
                 Track Cargo
               </BrandButton>

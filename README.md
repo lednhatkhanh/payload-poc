@@ -34,7 +34,7 @@ pnpm --filter cms seed
 pnpm dev
 ```
 
-_(Schema note: `apps/cms/src/migrations/index.ts` currently has no committed migrations yet. Local development syncs schema automatically via Drizzle `push: true` when `NODE_ENV !== 'production'`. Use `pnpm --filter cms migrate:create` to generate versioned migrations and `pnpm --filter cms migrate` to apply them in production.)_
+_(Schema note: Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts` via `pnpm --filter cms migrate`. Local development syncs schema automatically via Drizzle `push: true` when `NODE_ENV !== 'production'`. Use `pnpm --filter cms migrate:create` when adding new schema changes.)_
 
 - Payload Admin: `http://localhost:3001/admin`
 - Storefront: `http://localhost:3000/en`

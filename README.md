@@ -1,0 +1,43 @@
+# Payload CMS Multi-Tenant Shipping Portal POC
+
+Consolidates **1 Global corporate portal + 26 Country Local Information portals** (replacing 27 legacy Drupal sites and databases) into a single TypeScript monorepo powered by **Payload CMS 3.x**, **Next.js 16**, **PostgreSQL 17**, **React Aria**, and **Tailwind CSS v4**.
+
+## Quick Links
+
+- **[Stakeholder Demo Guide & Enterprise Pitch Kit](./docs/stakeholder-demo-and-enterprise-pitch.md)** — Executive summary (27 Drupal sites → 1 Payload monorepo), demo accounts, step-by-step live walkthrough, and MIT OSS vs. Payload Enterprise comparison.
+- **[Primary-Source Architecture Research](./docs/research/payload-cms-poc-architecture.md)** — Verified technical decisions, framework trade-offs, and GCP teardown checklist.
+
+## Monorepo Layout
+
+- `apps/cms` — Payload CMS 3.x + Next.js App Router (`:3001`), multi-tenancy, localization (`en`/`vi`/`ja`), editorial workflow, audit logs, form builder, GCS media, and MCP server (`POST /api/mcp`).
+- `apps/web` — Public ONE-inspired shipping storefront (`:3000`) consuming Payload via typed `@payloadcms/sdk`, cross-app Live Preview (`/api/draft`), and HMAC-signed on-demand cache revalidation (`/api/revalidate`).
+- `packages/payload-types` — Generated end-to-end TypeScript types shared between CMS and storefront.
+- `packages/ui` — Accessible React Aria primitives, Tailwind CSS v4 semantic `@theme` tokens, and `cn` utility.
+- `infra/` — Terraform (`infra/terraform/`), Kubernetes Gateway API manifests (`infra/k8s/`), and deploy/two-phase teardown scripts (`infra/scripts/`).
+
+## Quickstart
+
+```bash
+docker compose up -d postgres
+pnpm install --frozen-lockfile
+pnpm --filter cms migrate
+pnpm --filter cms seed
+pnpm dev
+```
+
+- Payload Admin: `http://localhost:3001/admin`
+- Storefront: `http://localhost:3000/en`
+- Unified Newsroom: `http://localhost:3000/en/newsroom`
+- Local Information Portals: `http://localhost:3000/en/local-information` (e.g., `/en/local-information/vn`, `/ja/local-information/jp`)
+
+See [docs/stakeholder-demo-and-enterprise-pitch.md](./docs/stakeholder-demo-and-enterprise-pitch.md) for seeded demo login accounts and the full walkthrough.
+
+## Verification Commands
+
+```bash
+pnpm format:check
+pnpm check-types
+pnpm lint
+pnpm --filter web test
+pnpm --filter cms test
+```

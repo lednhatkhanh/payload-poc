@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshRouteOnSave } from '@payloadcms/live-preview-react';
+import { IconInfo } from '@repo/ui';
 import { usePathname, useRouter } from 'next/navigation';
 import type React from 'react';
 import { useCallback } from 'react';
@@ -26,14 +27,15 @@ export function LivePreviewListener({ serverURL }: LivePreviewListenerProps): Re
   return (
     <>
       <RefreshRouteOnSave refresh={handleRefresh} serverURL={serverURL} />
-      <output className="block border-b border-brand-tint-border bg-brand-tint px-6 py-2 text-xs text-ink">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <span className="font-semibold text-brand">
+      <output className="block border-b border-brand-tint-border bg-brand-tint px-6 py-2.5 text-xs text-ink">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-2 font-semibold text-brand">
+            <IconInfo className="h-4 w-4" />
             Draft Mode active — Live Preview synced with CMS
           </span>
           <a
             href={disableHref}
-            className="rounded border border-brand-tint-border bg-surface px-2.5 py-1 font-semibold text-brand transition-colors hover:bg-surface-muted"
+            className="rounded-lg border border-brand-tint-border bg-surface px-3 py-1 font-semibold text-brand shadow-xs transition-colors hover:bg-surface-muted"
           >
             Exit Preview
           </a>

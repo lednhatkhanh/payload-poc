@@ -17,6 +17,8 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 
 ## Quickstart
 
+Prerequisites: **Node.js `26.15.1`** (see `.node-version`), standalone **`pnpm@12.30.1`**, and Docker (for PostgreSQL). With [`nbox`](https://github.com/lednhatkhanh/nbox), run `nbox install && nbox doctor` inside the repo root to install and verify the pinned version with zero shell hooks.
+
 ```bash
 # 1. Configure local environment variables (required for Live Preview & revalidation)
 cp apps/cms/.env.example apps/cms/.env

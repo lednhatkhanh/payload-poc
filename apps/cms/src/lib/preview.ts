@@ -21,9 +21,81 @@ export type LivePreviewUrlInput = {
 };
 
 export type AuthCookieOptions = {
+  domain?: string;
   sameSite: 'Lax' | 'None';
   secure: boolean;
 };
+
+const DYNAMIC_DNS_PUBLIC_SUFFIXES = ['nip.io', 'sslip.io', 'xip.io'] as const;
+
+function isIpOrLocalhost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname.includes(':') || /^[\d.]+$/.test(hostname);
+}
+
+/**
+ * Resolves a shared parent cookie domain for sibling CMS and Web subdomains
+ * (for example `136.81.119.34.nip.io` or `one-poc.example`), skipping IPs,
+ * localhost, identical hosts, and bare dynamic-DNS public suffixes like `nip.io`.
+ */
+export function resolveSharedCookieDomain(
+  env: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const explicitDomain = env.COOKIE_DOMAIN?.trim();
+  if (explicitDomain) {
+    return explicitDomain;
+  }
+
+  const rawCmsUrl = env.CMS_URL ?? env.NEXT_PUBLIC_CMS_URL;
+  const rawWebUrl = env.WEB_URL;
+  if (!rawCmsUrl || !rawWebUrl) {
+    return undefined;
+  }
+
+  let cmsHost: string;
+  let webHost: string;
+  try {
+    cmsHost = new URL(rawCmsUrl).hostname.toLowerCase();
+    webHost = new URL(rawWebUrl).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+
+  if (!cmsHost || !webHost || cmsHost === webHost) {
+    return undefined;
+  }
+  if (isIpOrLocalhost(cmsHost) || isIpOrLocalhost(webHost)) {
+    return undefined;
+  }
+
+  const cmsParts = cmsHost.split('.');
+  const webParts = webHost.split('.');
+  const commonReversed: string[] = [];
+  const maxLen = Math.min(cmsParts.length, webParts.length);
+
+  for (let i = 1; i <= maxLen; i += 1) {
+    const cmsLabel = cmsParts[cmsParts.length - i];
+    const webLabel = webParts[webParts.length - i];
+    if (cmsLabel && cmsLabel === webLabel) {
+      commonReversed.push(cmsLabel);
+    } else {
+      break;
+    }
+  }
+
+  if (commonReversed.length < 2) {
+    return undefined;
+  }
+
+  const sharedDomain = commonReversed.reverse().join('.');
+  const isDynamicDnsSuffix = DYNAMIC_DNS_PUBLIC_SUFFIXES.some(
+    (suffix) => sharedDomain === suffix || sharedDomain.endsWith(`.${suffix}`),
+  );
+  if (isDynamicDnsSuffix && commonReversed.length < 3) {
+    return undefined;
+  }
+
+  return sharedDomain;
+}
 
 function normalizeOrigin(rawUrl: string): string {
   return rawUrl.trim().replace(/\/+$/, '');
@@ -70,9 +142,19 @@ export function resolveAuthCookieOptions(
   const cmsUrl = env.CMS_URL ?? env.NEXT_PUBLIC_CMS_URL ?? '';
   const isHttps = cmsUrl.startsWith('https://');
   if (isProduction && isHttps) {
-    return { sameSite: 'None', secure: true };
+    const domain = resolveSharedCookieDomain(env);
+    return {
+      ...(domain ? { domain } : {}),
+      sameSite: 'None',
+      secure: true,
+    };
   }
-  return { sameSite: 'Lax', secure: false };
+  const explicitDomain = env.COOKIE_DOMAIN?.trim();
+  return {
+    ...(explicitDomain ? { domain: explicitDomain } : {}),
+    sameSite: 'Lax',
+    secure: false,
+  };
 }
 
 /**

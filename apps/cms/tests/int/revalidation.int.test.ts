@@ -169,6 +169,54 @@ describe('CMS live preview URL builder & auth cookie configuration', () => {
       sameSite: 'None',
       secure: true,
     });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        CMS_URL: 'https://cms.136.81.119.34.nip.io',
+        WEB_URL: 'https://web.136.81.119.34.nip.io',
+      }),
+    ).toEqual({
+      domain: '136.81.119.34.nip.io',
+      sameSite: 'None',
+      secure: true,
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        CMS_URL: 'https://cms.one-poc.example',
+        WEB_URL: 'https://web.one-poc.example',
+      }),
+    ).toEqual({
+      domain: 'one-poc.example',
+      sameSite: 'None',
+      secure: true,
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        CMS_URL: 'https://a.nip.io',
+        WEB_URL: 'https://b.nip.io',
+      }),
+    ).toEqual({
+      sameSite: 'None',
+      secure: true,
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        CMS_URL: 'https://cms.one-poc.example',
+        WEB_URL: 'https://web.one-poc.example',
+        COOKIE_DOMAIN: 'custom.one-poc.example',
+      }),
+    ).toEqual({
+      domain: 'custom.one-poc.example',
+      sameSite: 'None',
+      secure: true,
+    });
   });
 });
 

@@ -11,6 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 TF_DIR="${REPO_ROOT}/infra/terraform"
 NAMESPACE="${K8S_NAMESPACE:-payload-poc}"
+SSL_CERT_NAME="${SSL_CERT_NAME:-payload-poc-ssl-cert}"
 WAIT_TIMEOUT_SECONDS="${WAIT_TIMEOUT_SECONDS:-300}"
 POLL_INTERVAL_SECONDS=10
 AUTO_APPROVE=false
@@ -118,6 +119,11 @@ if [ -n "${PROJECT_ID}" ] && [ -n "${NETWORK_NAME}" ]; then
     echo "Inspect remaining resources before running terraform destroy so VPC deletion does not fail." >&2
     exit 1
   fi
+fi
+
+if [ -n "${PROJECT_ID}" ]; then
+  echo "==> Deleting Google-managed SSL certificate '${SSL_CERT_NAME}' (if present)"
+  gcloud compute ssl-certificates delete "${SSL_CERT_NAME}" --global --project "${PROJECT_ID}" --quiet || true
 fi
 
 echo "==> Phase 2: Destroy GCP infrastructure with Terraform"

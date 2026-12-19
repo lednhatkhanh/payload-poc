@@ -49,12 +49,14 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('Web /api/draft and /api/draft/disable route handlers', () => {
   const origSecret = process.env.DRAFT_PREVIEW_SECRET;
   const origCmsUrl = process.env.CMS_URL;
+  const origWebUrl = process.env.WEB_URL;
   let fetchSpy: MockInstance<typeof globalThis.fetch>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.DRAFT_PREVIEW_SECRET = 'shared-draft-secret-value';
     process.env.CMS_URL = 'http://127.0.0.1:3001';
+    delete process.env.WEB_URL;
   });
 
   afterEach(() => {
@@ -68,6 +70,11 @@ describe('Web /api/draft and /api/draft/disable route handlers', () => {
       delete process.env.CMS_URL;
     } else {
       process.env.CMS_URL = origCmsUrl;
+    }
+    if (origWebUrl === undefined) {
+      delete process.env.WEB_URL;
+    } else {
+      process.env.WEB_URL = origWebUrl;
     }
   });
 
@@ -138,6 +145,35 @@ describe('Web /api/draft and /api/draft/disable route handlers', () => {
 
     const meHeaders = new Headers(fetchSpy.mock.calls[0]?.[1]?.headers);
     expect(meHeaders.get('cookie')).toBe('payload-token=jwt-abc');
+    expect(meHeaders.get('authorization')).toBe('JWT jwt-abc');
+  });
+
+  it('redirects using WEB_URL origin behind TLS-terminating reverse proxies', async () => {
+    process.env.WEB_URL = 'https://web.136.81.119.34.nip.io';
+    fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse({ user: { id: 1, email: 'editor@one-poc.example' } }, 200));
+
+    const draftReq = new NextRequest(
+      'http://0.0.0.0:3000/api/draft?path=/en/local-information/ae/news/ae-jebel-ali-transit-enhancement&previewSecret=shared-draft-secret-value',
+      {
+        headers: { cookie: 'payload-token=jwt-xyz' },
+      },
+    );
+    const draftRes = await draftGET(draftReq);
+    expect(draftRes.status).toBe(307);
+    expect(draftRes.headers.get('location')).toBe(
+      'https://web.136.81.119.34.nip.io/en/local-information/ae/news/ae-jebel-ali-transit-enhancement',
+    );
+
+    const disableReq = new NextRequest(
+      'http://0.0.0.0:3000/api/draft/disable?redirect=/en/local-information/ae/news/ae-jebel-ali-transit-enhancement',
+    );
+    const disableRes = await disableDraftGET(disableReq);
+    expect(disableRes.status).toBe(307);
+    expect(disableRes.headers.get('location')).toBe(
+      'https://web.136.81.119.34.nip.io/en/local-information/ae/news/ae-jebel-ali-transit-enhancement',
+    );
   });
 
   it('blocks open redirect targets even with valid secret and session', async () => {
@@ -333,6 +369,7 @@ describe('Web CMS draft fetching support', () => {
       expect(decodeURIComponent(req.url)).not.toContain('published');
       expect(req.init?.cache).toBe('no-store');
       expect(new Headers(req.init?.headers).get('cookie')).toBe('payload-token=preview-jwt');
+      expect(new Headers(req.init?.headers).get('authorization')).toBe('JWT preview-jwt');
     }
   });
 });

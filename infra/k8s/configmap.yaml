@@ -10,8 +10,8 @@ data:
   # Internal Kubernetes DNS for server-side @payloadcms/sdk calls from apps/web
   CMS_URL: 'http://cms-service:3001'
   # Public browser-facing URLs (replace with Gateway IP or custom domain after apply)
-  NEXT_PUBLIC_CMS_URL: 'http://REPLACE_WITH_CMS_HOST'
-  WEB_URL: 'http://REPLACE_WITH_WEB_HOST'
+  NEXT_PUBLIC_CMS_URL: 'https://REPLACE_WITH_CMS_HOST'
+  WEB_URL: 'https://REPLACE_WITH_WEB_HOST'
   # Cloud SQL connection name (<project>:<region>:<instance>) for Auth Proxy sidecar
   CLOUD_SQL_CONNECTION_NAME: 'REPLACE_WITH_CLOUD_SQL_CONNECTION_NAME'
   # GCS media bucket configuration (populated from Terraform outputs)

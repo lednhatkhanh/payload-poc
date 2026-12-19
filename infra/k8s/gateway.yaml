@@ -15,3 +15,13 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        options:
+          networking.gke.io/pre-shared-certs: REPLACE_WITH_SSL_CERT_NAME
+      allowedRoutes:
+        namespaces:
+          from: Same

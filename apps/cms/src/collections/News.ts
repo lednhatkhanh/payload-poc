@@ -1,5 +1,8 @@
 import { type CollectionConfig, ValidationError } from 'payload';
+import { createAuditHooks } from '../hooks/auditLog.ts';
 import { extractRelationId } from '../lib/relations.ts';
+
+const auditHooks = createAuditHooks('news');
 
 export const NEWS_CATEGORIES = [
   { label: 'Customer Advisory', value: 'advisory' },
@@ -76,6 +79,8 @@ export const News: CollectionConfig = {
         return data;
       },
     ],
+    afterChange: [auditHooks.afterChange],
+    afterDelete: [auditHooks.afterDelete],
   },
   fields: [
     {

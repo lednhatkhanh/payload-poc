@@ -71,6 +71,7 @@ export interface Config {
     tenants: Tenant;
     media: Media;
     pages: Page;
+    news: News;
     'site-settings': SiteSetting;
     navigation: Navigation;
     forms: Form;
@@ -86,6 +87,7 @@ export interface Config {
     tenants: TenantsSelect<false> | TenantsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
@@ -258,7 +260,197 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  layout?:
+    | (
+        | HeroBlock
+        | ServiceGridBlock
+        | LocalOfficesBlock
+        | SchedulesCutoffsBlock
+        | LocalChargesTariffsBlock
+        | AdvisoryBannerBlock
+        | RichContentBlock
+      )[]
+    | null;
   published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock".
+ */
+export interface HeroBlock {
+  eyebrow?: string | null;
+  heading: string;
+  subheading?: string | null;
+  media?: (number | null) | Media;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'hero';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceGridBlock".
+ */
+export interface ServiceGridBlock {
+  heading?: string | null;
+  description?: string | null;
+  services?:
+    | {
+        /**
+         * Short service loop code (e.g. FP2, EC1, AG1).
+         */
+        code?: string | null;
+        title: string;
+        description?: string | null;
+        href?: string | null;
+        media?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'serviceGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LocalOfficesBlock".
+ */
+export interface LocalOfficesBlock {
+  heading?: string | null;
+  offices?:
+    | {
+        officeName: string;
+        city?: string | null;
+        address: string;
+        phone?: string | null;
+        email?: string | null;
+        hours?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'localOffices';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchedulesCutoffsBlock".
+ */
+export interface SchedulesCutoffsBlock {
+  heading?: string | null;
+  /**
+   * Effective date label shown above the schedules table (e.g. 2026-12-19).
+   */
+  effectiveDate?: string | null;
+  schedules?:
+    | {
+        serviceLane: string;
+        vesselName?: string | null;
+        terminal: string;
+        cyCutoff?: string | null;
+        siCutoff?: string | null;
+        etd?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'schedulesCutoffs';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LocalChargesTariffsBlock".
+ */
+export interface LocalChargesTariffsBlock {
+  heading?: string | null;
+  currency?: string | null;
+  effectiveDate?: string | null;
+  charges?:
+    | {
+        chargeCode: string;
+        description: string;
+        containerSize?: string | null;
+        amount: string;
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'localChargesTariffs';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AdvisoryBannerBlock".
+ */
+export interface AdvisoryBannerBlock {
+  severity: 'info' | 'warning' | 'urgent';
+  title: string;
+  message: string;
+  effectiveDate?: string | null;
+  linkLabel?: string | null;
+  linkHref?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'advisoryBanner';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichContentBlock".
+ */
+export interface RichContentBlock {
+  heading?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'richContent';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  slug: string;
+  category: 'advisory' | 'service-update' | 'press-release' | 'local-notice' | 'sustainability';
+  publishedAt?: string | null;
+  published?: boolean | null;
+  featuredImage?: (number | null) | Media;
+  summary?: string | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -558,6 +750,10 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
         relationTo: 'site-settings';
         value: number | SiteSetting;
       } | null)
@@ -726,7 +922,155 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   summary?: T;
   content?: T;
+  layout?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        serviceGrid?: T | ServiceGridBlockSelect<T>;
+        localOffices?: T | LocalOfficesBlockSelect<T>;
+        schedulesCutoffs?: T | SchedulesCutoffsBlockSelect<T>;
+        localChargesTariffs?: T | LocalChargesTariffsBlockSelect<T>;
+        advisoryBanner?: T | AdvisoryBannerBlockSelect<T>;
+        richContent?: T | RichContentBlockSelect<T>;
+      };
   published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock_select".
+ */
+export interface HeroBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  heading?: T;
+  subheading?: T;
+  media?: T;
+  ctaLabel?: T;
+  ctaHref?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceGridBlock_select".
+ */
+export interface ServiceGridBlockSelect<T extends boolean = true> {
+  heading?: T;
+  description?: T;
+  services?:
+    | T
+    | {
+        code?: T;
+        title?: T;
+        description?: T;
+        href?: T;
+        media?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LocalOfficesBlock_select".
+ */
+export interface LocalOfficesBlockSelect<T extends boolean = true> {
+  heading?: T;
+  offices?:
+    | T
+    | {
+        officeName?: T;
+        city?: T;
+        address?: T;
+        phone?: T;
+        email?: T;
+        hours?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchedulesCutoffsBlock_select".
+ */
+export interface SchedulesCutoffsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  effectiveDate?: T;
+  schedules?:
+    | T
+    | {
+        serviceLane?: T;
+        vesselName?: T;
+        terminal?: T;
+        cyCutoff?: T;
+        siCutoff?: T;
+        etd?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LocalChargesTariffsBlock_select".
+ */
+export interface LocalChargesTariffsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  currency?: T;
+  effectiveDate?: T;
+  charges?:
+    | T
+    | {
+        chargeCode?: T;
+        description?: T;
+        containerSize?: T;
+        amount?: T;
+        notes?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AdvisoryBannerBlock_select".
+ */
+export interface AdvisoryBannerBlockSelect<T extends boolean = true> {
+  severity?: T;
+  title?: T;
+  message?: T;
+  effectiveDate?: T;
+  linkLabel?: T;
+  linkHref?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichContentBlock_select".
+ */
+export interface RichContentBlockSelect<T extends boolean = true> {
+  heading?: T;
+  body?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  category?: T;
+  publishedAt?: T;
+  published?: T;
+  featuredImage?: T;
+  summary?: T;
+  content?: T;
   updatedAt?: T;
   createdAt?: T;
 }

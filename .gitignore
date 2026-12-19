@@ -23,9 +23,16 @@ apps/cms/media/
 
 # Generated Payload files (keep payload-types.ts tracked or generated? Let's check—keep importMap & types or ignore? Better to track or let turbo generate)
 # Terraform local state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
 infra/**/.terraform/
 infra/**/*.tfstate
 infra/**/*.tfstate.*
+infra/**/*.tfplan
 infra/**/*.tfvars
 !infra/**/*.tfvars.example
 

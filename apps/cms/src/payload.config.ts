@@ -17,13 +17,15 @@ import { Pages } from './collections/Pages.ts';
 import { SiteSettings } from './collections/SiteSettings.ts';
 import { Tenants } from './collections/Tenants.ts';
 import { Users } from './collections/Users.ts';
+import { buildLivePreviewUrl, resolveAllowedOrigins, resolveCmsServerUrl } from './lib/preview.ts';
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-const webOrigin = process.env.WEB_URL ?? 'http://localhost:3000';
+const allowedOrigins = resolveAllowedOrigins();
+const cmsServerUrl = resolveCmsServerUrl();
 
 const gcsBucket = process.env.GCS_BUCKET;
 const gcsApiEndpoint = process.env.GCS_API_ENDPOINT;
@@ -40,10 +42,26 @@ export default buildConfig({
     components: {
       beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
     },
+    livePreview: {
+      collections: ['pages', 'news'],
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
+        { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+      url: async ({ collectionConfig, data, locale, req }) =>
+        buildLivePreviewUrl({
+          collectionSlug: collectionConfig?.slug,
+          data,
+          locale: locale.code,
+          req,
+        }),
+    },
   },
   collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation, AuditLogs],
-  cors: [webOrigin],
-  csrf: [webOrigin],
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
+  serverURL: cmsServerUrl,
   db: postgresAdapter({
     afterSchemaInit: [
       ({ extendTable, schema }) => {

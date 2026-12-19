@@ -8,5 +8,6 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn<(href: string) => void>(),
     prefetch: vi.fn<(href: string) => void>(),
     back: vi.fn<() => void>(),
+    refresh: vi.fn<() => void>(),
   }),
 }));

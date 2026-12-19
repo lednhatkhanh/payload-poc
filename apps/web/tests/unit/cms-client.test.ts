@@ -70,6 +70,7 @@ describe('web CMS @payloadcms/sdk client boundary', () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]).toContain('http://127.0.0.1:3001/api/pages');
     expect(requests[0]).toContain('home');
+    expect(requests[0]).toContain('depth=2');
   });
 
   it('returns null when no published page matches the slug', async () => {
@@ -95,10 +96,14 @@ describe('web CMS @payloadcms/sdk client boundary', () => {
   });
 
   it('lists published pages sorted by updatedAt descending', async () => {
+    const requests: string[] = [];
     const client = createCmsClient({
       baseURL: 'http://127.0.0.1:3001/api',
-      fetch: async () =>
-        jsonResponse({
+      fetch: async (input) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        requests.push(url);
+        return jsonResponse({
           docs: [
             {
               id: 2,
@@ -119,12 +124,14 @@ describe('web CMS @payloadcms/sdk client boundary', () => {
           hasNextPage: false,
           prevPage: null,
           nextPage: null,
-        }),
+        });
+      },
     });
 
     const pages = await getPublishedPages(client);
     expect(pages).toHaveLength(1);
     expect(pages[0]?.slug).toBe('schedules');
+    expect(requests[0]).toContain('depth=2');
   });
 
   it('fetches tenants, country tenant by slug, and localized tenant-scoped settings & navigation', async () => {

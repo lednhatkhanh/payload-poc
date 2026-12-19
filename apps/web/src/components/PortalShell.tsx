@@ -4,6 +4,7 @@ import type { Form, Navigation, Page, SiteSetting } from '@repo/payload-types';
 import { AppLink, BrandButton, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
 import { DynamicForm } from './DynamicForm.tsx';
+import { PageBlocks, PageRichText } from './PageBlocks.tsx';
 import { PortalChrome } from './PortalChrome.tsx';
 
 export type PortalShellProps = {
@@ -78,19 +79,30 @@ export function PortalShell({
           ) : null}
         </section>
 
+        <PageBlocks blocks={starterPage?.layout} locale={locale} />
+
+        <PageRichText content={starterPage?.content} locale={locale} />
+
         {pages.length > 0 ? (
           <section aria-label="Published CMS pages" className="grid gap-4 md:grid-cols-3">
-            {pages.map((page) => (
-              <article key={page.id} className="rounded-lg border border-border bg-surface p-5">
-                <p className="text-xs font-semibold tracking-wide text-brand uppercase">
-                  /{page.slug}
-                </p>
-                <h2 className="mt-2 text-lg font-semibold text-ink">{page.title}</h2>
-                {page.summary ? (
-                  <p className="mt-2 text-sm text-ink-muted">{page.summary}</p>
-                ) : null}
-              </article>
-            ))}
+            {pages.map((page) => {
+              const pageHref = page.slug === 'home' ? basePath : `${basePath}/${page.slug}`;
+              return (
+                <article key={page.id} className="rounded-lg border border-border bg-surface p-5">
+                  <p className="text-xs font-semibold tracking-wide text-brand uppercase">
+                    /{page.slug}
+                  </p>
+                  <h2 className="mt-2 text-lg font-semibold text-ink">
+                    <AppLink href={pageHref} variant="inline">
+                      {page.title}
+                    </AppLink>
+                  </h2>
+                  {page.summary ? (
+                    <p className="mt-2 text-sm text-ink-muted">{page.summary}</p>
+                  ) : null}
+                </article>
+              );
+            })}
           </section>
         ) : null}
 

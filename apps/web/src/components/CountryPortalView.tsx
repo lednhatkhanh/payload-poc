@@ -4,10 +4,12 @@ import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-
 import { AppLink, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
 import { DynamicForm } from './DynamicForm.tsx';
+import { PageBlocks, PageRichText } from './PageBlocks.tsx';
 
 export type CountryPortalViewProps = {
   country: Tenant;
   forms?: Form[];
+  homePage?: Page | null;
   locale: string;
   navigation?: Navigation | null;
   pages?: Page[];
@@ -49,6 +51,7 @@ const COUNTRY_PORTAL_MODULES = [
 export function CountryPortalView({
   country,
   forms = [],
+  homePage,
   locale,
   navigation,
   pages = [],
@@ -56,6 +59,7 @@ export function CountryPortalView({
 }: CountryPortalViewProps): React.JSX.Element {
   const basePath = `/${locale}`;
   const navItems = navigation?.items ?? [];
+  const activeHomePage = homePage ?? pages.find((page) => page.slug === 'home') ?? null;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-12">
@@ -138,20 +142,36 @@ export function CountryPortalView({
         </nav>
       ) : null}
 
+      <PageBlocks blocks={activeHomePage?.layout} locale={locale} />
+
+      <PageRichText content={activeHomePage?.content} locale={locale} />
+
       {pages.length > 0 ? (
         <section
           aria-label={`${country.name} published pages`}
           className="grid gap-4 md:grid-cols-2"
         >
-          {pages.map((page) => (
-            <article key={page.id} className="rounded-lg border border-border bg-surface p-6">
-              <p className="text-xs font-semibold tracking-wide text-brand uppercase">
-                /{country.slug}/{page.slug}
-              </p>
-              <h2 className="mt-2 text-xl font-semibold text-ink">{page.title}</h2>
-              {page.summary ? <p className="mt-2 text-sm text-ink-muted">{page.summary}</p> : null}
-            </article>
-          ))}
+          {pages.map((page) => {
+            const pageHref =
+              page.slug === 'home'
+                ? `${basePath}/local-information/${country.slug}`
+                : `${basePath}/local-information/${country.slug}/${page.slug}`;
+            return (
+              <article key={page.id} className="rounded-lg border border-border bg-surface p-6">
+                <p className="text-xs font-semibold tracking-wide text-brand uppercase">
+                  /{country.slug}/{page.slug}
+                </p>
+                <h2 className="mt-2 text-xl font-semibold text-ink">
+                  <AppLink href={pageHref} variant="inline">
+                    {page.title}
+                  </AppLink>
+                </h2>
+                {page.summary ? (
+                  <p className="mt-2 text-sm text-ink-muted">{page.summary}</p>
+                ) : null}
+              </article>
+            );
+          })}
         </section>
       ) : null}
 

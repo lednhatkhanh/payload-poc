@@ -30,6 +30,16 @@ spec:
               value: '3000'
             - name: HOSTNAME
               value: '0.0.0.0'
+            - name: DRAFT_PREVIEW_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payload-secrets
+                  key: DRAFT_PREVIEW_SECRET
+            - name: REVALIDATION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payload-secrets
+                  key: REVALIDATION_SECRET
           envFrom:
             - configMapRef:
                 name: payload-config

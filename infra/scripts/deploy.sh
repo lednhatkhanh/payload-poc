@@ -9,6 +9,10 @@ IMAGE_TAG="${IMAGE_TAG:-$(git -C "${REPO_ROOT}" rev-parse --short HEAD)}"
 IMAGE_PLATFORM="${IMAGE_PLATFORM:-linux/amd64}"
 AUTO_APPROVE="${AUTO_APPROVE:-false}"
 
+if [ -d /opt/homebrew/share/google-cloud-sdk/bin ]; then
+  export PATH="/opt/homebrew/share/google-cloud-sdk/bin:${PATH}"
+fi
+
 for cmd in terraform gcloud docker kubectl openssl sed; do
   if ! command -v "${cmd}" >/dev/null 2>&1; then
     echo "ERROR: Required command '${cmd}' is not installed." >&2
@@ -50,8 +54,12 @@ docker buildx build \
   --push \
   "${REPO_ROOT}"
 
+WEB_HOST="${WEB_HOST:-REPLACE_WITH_WEB_HOST}"
+CMS_HOST="${CMS_HOST:-REPLACE_WITH_CMS_HOST}"
+
 docker buildx build \
   --platform "${IMAGE_PLATFORM}" \
+  --build-arg "NEXT_PUBLIC_CMS_URL=http://${CMS_HOST}" \
   -f "${REPO_ROOT}/apps/web/Dockerfile" \
   -t "${WEB_IMAGE}" \
   --push \
@@ -76,7 +84,14 @@ sed -i.bak \
   -e "s|REPLACE_WITH_CLOUD_SQL_CONNECTION_NAME|${SQL_CONN}|g" \
   -e "s|REPLACE_WITH_GCS_BUCKET_NAME|${GCS_BUCKET}|g" \
   -e "s|REPLACE_WITH_GCP_PROJECT_ID|${PROJECT_ID}|g" \
+  -e "s|REPLACE_WITH_WEB_HOST|${WEB_HOST}|g" \
+  -e "s|REPLACE_WITH_CMS_HOST|${CMS_HOST}|g" \
   "${TMP_K8S}/configmap.yaml"
+
+sed -i.bak \
+  -e "s|REPLACE_WITH_WEB_HOST|${WEB_HOST}|g" \
+  -e "s|REPLACE_WITH_CMS_HOST|${CMS_HOST}|g" \
+  "${TMP_K8S}/httproutes.yaml"
 
 sed -i.bak \
   -e "s|REPLACE_WITH_ARTIFACT_REGISTRY_URL/cms:latest|${CMS_IMAGE}|g" \
@@ -92,15 +107,19 @@ echo "==> Step 4: Ensure namespace and application secrets"
 kubectl apply -f "${TMP_K8S}/namespace.yaml"
 
 PAYLOAD_SECRET_VALUE="${PAYLOAD_SECRET:-$(openssl rand -hex 32)}"
+DRAFT_PREVIEW_SECRET_VALUE="${DRAFT_PREVIEW_SECRET:-$(openssl rand -hex 32)}"
+REVALIDATION_SECRET_VALUE="${REVALIDATION_SECRET:-$(openssl rand -hex 32)}"
 DATABASE_URL_VALUE="postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}"
 
 kubectl create secret generic payload-secrets \
   --namespace "${NAMESPACE}" \
   --from-literal="DATABASE_URL=${DATABASE_URL_VALUE}" \
   --from-literal="PAYLOAD_SECRET=${PAYLOAD_SECRET_VALUE}" \
+  --from-literal="DRAFT_PREVIEW_SECRET=${DRAFT_PREVIEW_SECRET_VALUE}" \
+  --from-literal="REVALIDATION_SECRET=${REVALIDATION_SECRET_VALUE}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-unset DB_PASS DATABASE_URL_VALUE PAYLOAD_SECRET_VALUE
+unset DB_PASS DATABASE_URL_VALUE PAYLOAD_SECRET_VALUE DRAFT_PREVIEW_SECRET_VALUE REVALIDATION_SECRET_VALUE
 
 echo "==> Step 5: Apply Kubernetes manifests"
 kubectl apply -k "${TMP_K8S}"

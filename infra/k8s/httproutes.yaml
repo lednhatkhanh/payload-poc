@@ -2,6 +2,27 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  name: http-to-https-redirect
+  namespace: payload-poc
+  labels:
+    app.kubernetes.io/part-of: payload-poc
+spec:
+  parentRefs:
+    - name: payload-gateway
+      sectionName: http
+  hostnames:
+    - 'REPLACE_WITH_WEB_HOST'
+    - 'REPLACE_WITH_CMS_HOST'
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
   name: web-route
   namespace: payload-poc
   labels:
@@ -10,6 +31,7 @@ metadata:
 spec:
   parentRefs:
     - name: payload-gateway
+      sectionName: https
   hostnames:
     - 'REPLACE_WITH_WEB_HOST'
   rules:
@@ -32,6 +54,7 @@ metadata:
 spec:
   parentRefs:
     - name: payload-gateway
+      sectionName: https
   hostnames:
     - 'REPLACE_WITH_CMS_HOST'
   rules:

@@ -56,10 +56,11 @@ docker buildx build \
 
 WEB_HOST="${WEB_HOST:-REPLACE_WITH_WEB_HOST}"
 CMS_HOST="${CMS_HOST:-REPLACE_WITH_CMS_HOST}"
+SSL_CERT_NAME="${SSL_CERT_NAME:-payload-poc-ssl-cert}"
 
 docker buildx build \
   --platform "${IMAGE_PLATFORM}" \
-  --build-arg "NEXT_PUBLIC_CMS_URL=http://${CMS_HOST}" \
+  --build-arg "NEXT_PUBLIC_CMS_URL=https://${CMS_HOST}" \
   -f "${REPO_ROOT}/apps/web/Dockerfile" \
   -t "${WEB_IMAGE}" \
   --push \
@@ -87,6 +88,10 @@ sed -i.bak \
   -e "s|REPLACE_WITH_WEB_HOST|${WEB_HOST}|g" \
   -e "s|REPLACE_WITH_CMS_HOST|${CMS_HOST}|g" \
   "${TMP_K8S}/configmap.yaml"
+
+sed -i.bak \
+  -e "s|REPLACE_WITH_SSL_CERT_NAME|${SSL_CERT_NAME}|g" \
+  "${TMP_K8S}/gateway.yaml"
 
 sed -i.bak \
   -e "s|REPLACE_WITH_WEB_HOST|${WEB_HOST}|g" \
@@ -120,6 +125,17 @@ kubectl create secret generic payload-secrets \
   --dry-run=client -o yaml | kubectl apply -f -
 
 unset DB_PASS DATABASE_URL_VALUE PAYLOAD_SECRET_VALUE DRAFT_PREVIEW_SECRET_VALUE REVALIDATION_SECRET_VALUE
+
+if [ "${WEB_HOST}" != "REPLACE_WITH_WEB_HOST" ] && [ "${CMS_HOST}" != "REPLACE_WITH_CMS_HOST" ]; then
+  if ! gcloud compute ssl-certificates describe "${SSL_CERT_NAME}" --global --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    echo "==> Creating Google-managed SSL certificate '${SSL_CERT_NAME}' for ${CMS_HOST}, ${WEB_HOST}"
+    gcloud compute ssl-certificates create "${SSL_CERT_NAME}" \
+      --domains="${CMS_HOST},${WEB_HOST}" \
+      --global \
+      --project="${PROJECT_ID}" \
+      --quiet
+  fi
+fi
 
 echo "==> Step 5: Apply Kubernetes manifests"
 kubectl apply -k "${TMP_K8S}"

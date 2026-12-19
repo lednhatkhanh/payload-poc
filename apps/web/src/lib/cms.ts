@@ -11,6 +11,7 @@ import type {
 } from '@repo/payload-types';
 import type { Where } from 'payload';
 import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts';
+import { extractPayloadTokenFromCookie } from './preview.ts';
 
 export type CmsClientOptions = {
   baseURL?: string;
@@ -53,6 +54,12 @@ function buildHeaders(headers?: HeadersInit, cookie?: string): Record<string, st
   const merged = new Headers(headers);
   if (cookie && !merged.has('cookie')) {
     merged.set('cookie', cookie);
+  }
+  if (cookie && !merged.has('authorization')) {
+    const token = extractPayloadTokenFromCookie(cookie);
+    if (token) {
+      merged.set('authorization', `JWT ${token}`);
+    }
   }
   const record: Record<string, string> = {};
   merged.forEach((value, key) => {

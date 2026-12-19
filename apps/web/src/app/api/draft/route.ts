@@ -1,7 +1,9 @@
 import { draftMode } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import {
+  extractPayloadTokenFromCookie,
   resolveCmsOrigin,
+  resolveRequestPublicOrigin,
   sanitizeRedirectPath,
   timingSafeEqualStrings,
 } from '../../../lib/preview.ts';
@@ -27,6 +29,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   if (authHeader) {
     headers.set('authorization', authHeader);
+  } else {
+    const token = extractPayloadTokenFromCookie(cookieHeader);
+    if (token) {
+      headers.set('authorization', `JWT ${token}`);
+    }
   }
 
   let isAuthenticated = false;
@@ -54,5 +61,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const draft = await draftMode();
   draft.enable();
 
-  return NextResponse.redirect(new URL(targetPath, request.url));
+  return NextResponse.redirect(new URL(targetPath, resolveRequestPublicOrigin(request)));
 }

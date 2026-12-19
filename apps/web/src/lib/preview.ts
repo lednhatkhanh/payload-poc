@@ -101,3 +101,76 @@ export function sanitizeRedirectPath(rawPath: string | null | undefined, fallbac
 export function isValidCacheTag(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 256;
 }
+
+/**
+ * Extracts the Payload JWT token value from a raw `Cookie` header so server-to-server
+ * requests can send `Authorization: JWT <token>` without triggering browser CSRF checks.
+ */
+export function extractPayloadTokenFromCookie(
+  cookieHeader: string | null | undefined,
+  cookiePrefix = 'payload',
+): string | null {
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const targetName = `${cookiePrefix}-token`;
+  for (const part of cookieHeader.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) {
+      continue;
+    }
+    const name = part.slice(0, eqIdx).trim();
+    if (name !== targetName) {
+      continue;
+    }
+    const rawValue = part.slice(eqIdx + 1).trim();
+    if (!rawValue) {
+      return null;
+    }
+    try {
+      return decodeURIComponent(rawValue);
+    } catch {
+      return rawValue;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolves the browser-facing origin for redirects behind TLS-terminating reverse proxies,
+ * preferring `WEB_URL`, then forwarded headers, then `request.url`.
+ */
+export function resolveRequestPublicOrigin(
+  request: { headers: Pick<Headers, 'get'>; url: string },
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const configuredWebUrl = env.WEB_URL?.trim();
+  if (configuredWebUrl) {
+    try {
+      return new URL(configuredWebUrl).origin;
+    } catch {
+      // Fall through to forwarded headers / request.url
+    }
+  }
+
+  const forwardedHost = (
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host') ??
+    ''
+  )
+    .split(',')[0]
+    ?.trim();
+  const forwardedProto = (request.headers.get('x-forwarded-proto') ?? '').split(',')[0]?.trim();
+
+  if (forwardedHost && forwardedProto) {
+    try {
+      return new URL(`${forwardedProto}://${forwardedHost}`).origin;
+    } catch {
+      // Fall through to request.url
+    }
+  }
+
+  return new URL(request.url).origin;
+}

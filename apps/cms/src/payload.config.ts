@@ -20,6 +20,7 @@ import { Users } from './collections/Users.ts';
 import { buildLivePreviewUrl, resolveAllowedOrigins, resolveCmsServerUrl } from './lib/preview.ts';
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
+import { shippingMcpPlugin } from './plugins/mcp.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -101,6 +102,7 @@ export default buildConfig({
   },
   plugins: [
     shippingFormBuilderPlugin,
+    shippingMcpPlugin,
     multiTenantPlugin<Config>({
       tenantsSlug: 'tenants',
       userHasAccessToAllTenants: hasGlobalTenantAccess,

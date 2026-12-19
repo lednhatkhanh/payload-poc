@@ -268,7 +268,8 @@ export function createAuditHooks(collectionSlug: string): AuditHooks {
   const afterChange: CollectionAfterChangeHook = async ({ doc, operation, previousDoc, req }) => {
     const action: AuditAction = operation === 'create' ? 'create' : 'update';
     const documentId = String((doc as { id?: number | string } | undefined)?.id ?? '');
-    const actorEmail = typeof req.user?.email === 'string' ? req.user.email : null;
+    const actorEmail =
+      req.user && 'email' in req.user && typeof req.user.email === 'string' ? req.user.email : null;
     const tenant = resolveAuditTenant(collectionSlug, doc, action);
 
     const metadata: Record<string, unknown> = {
@@ -296,7 +297,8 @@ export function createAuditHooks(collectionSlug: string): AuditHooks {
 
   const afterDelete: CollectionAfterDeleteHook = async ({ doc, id, req }) => {
     const documentId = String((doc as { id?: number | string } | undefined)?.id ?? id);
-    const actorEmail = typeof req.user?.email === 'string' ? req.user.email : null;
+    const actorEmail =
+      req.user && 'email' in req.user && typeof req.user.email === 'string' ? req.user.email : null;
     const tenant = resolveAuditTenant(collectionSlug, doc, 'delete');
 
     await writeAuditEntry({

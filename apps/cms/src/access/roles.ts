@@ -8,27 +8,35 @@ type TenantMembership = {
   tenant?: unknown;
 };
 
-type UserLike =
-  | {
-      globalRoles?: readonly string[] | null;
-      id?: number | string;
-      tenants?: readonly TenantMembership[] | null;
-    }
-  | null
-  | undefined;
+type McpApiKeyLike = {
+  collection: 'payload-mcp-api-keys';
+};
+
+type UserWithRoles = {
+  collection?: 'users' | (string & {});
+  globalRoles?: readonly string[] | null;
+  id?: number | string;
+  tenants?: readonly TenantMembership[] | null;
+};
+
+type UserLike = UserWithRoles | McpApiKeyLike | null | undefined;
+
+function isUserWithRoles(user: UserLike): user is UserWithRoles {
+  return Boolean(user && user.collection !== 'payload-mcp-api-keys');
+}
 
 /**
  * Returns true if the authenticated user holds the `global-admin` role.
  */
 export function isGlobalAdmin(user: UserLike): boolean {
-  return Boolean(user?.globalRoles?.includes('global-admin'));
+  return isUserWithRoles(user) && Boolean(user.globalRoles?.includes('global-admin'));
 }
 
 /**
  * Returns true if the authenticated user holds the `global-reviewer` role.
  */
 export function isGlobalReviewer(user: UserLike): boolean {
-  return Boolean(user?.globalRoles?.includes('global-reviewer'));
+  return isUserWithRoles(user) && Boolean(user.globalRoles?.includes('global-reviewer'));
 }
 
 /**
@@ -42,7 +50,7 @@ export function hasGlobalTenantAccess(user: UserLike): boolean {
  * Returns deduplicated tenant IDs where the user holds the `country-admin` role.
  */
 export function getCountryAdminTenantIds(user: UserLike): (number | string)[] {
-  if (!user?.tenants?.length) {
+  if (!isUserWithRoles(user) || !Array.isArray(user.tenants) || !user.tenants.length) {
     return [];
   }
 

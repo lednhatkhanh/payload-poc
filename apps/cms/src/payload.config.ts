@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { postgresAdapter } from '@payloadcms/db-postgres';
+import { index } from '@payloadcms/db-postgres/drizzle/pg-core';
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { gcsStorage } from '@payloadcms/storage-gcs';
@@ -10,6 +11,7 @@ import type { Config } from '../../../packages/payload-types/src/payload-types.t
 import { hasGlobalTenantAccess, isGlobalAdmin } from './access/roles.ts';
 import { Media } from './collections/Media.ts';
 import { Navigation } from './collections/Navigation.ts';
+import { News } from './collections/News.ts';
 import { Pages } from './collections/Pages.ts';
 import { SiteSettings } from './collections/SiteSettings.ts';
 import { Tenants } from './collections/Tenants.ts';
@@ -38,10 +40,28 @@ export default buildConfig({
       beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
     },
   },
-  collections: [Users, Tenants, Media, Pages, SiteSettings, Navigation],
+  collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation],
   cors: [webOrigin],
   csrf: [webOrigin],
   db: postgresAdapter({
+    afterSchemaInit: [
+      ({ extendTable, schema }) => {
+        const newsTable = schema.tables.news;
+        if (newsTable) {
+          extendTable({
+            table: newsTable,
+            extraConfig: (table) => ({
+              newsTenantPublishedDateIdx: index('news_tenant_published_published_at_idx').on(
+                table.tenant,
+                table.published,
+                table.publishedAt,
+              ),
+            }),
+          });
+        }
+        return schema;
+      },
+    ],
     migrationDir: path.resolve(dirname, 'migrations'),
     pool: {
       connectionString:
@@ -90,6 +110,7 @@ export default buildConfig({
       collections: {
         media: {},
         pages: {},
+        news: {},
         forms: {},
         'form-submissions': {
           customTenantField: true,

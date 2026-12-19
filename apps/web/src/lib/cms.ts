@@ -4,6 +4,7 @@ import type {
   Form,
   FormSubmission,
   Navigation,
+  News,
   Page,
   SiteSetting,
   Tenant,
@@ -19,6 +20,14 @@ export type CmsClientOptions = {
 export type PageQueryOptions = {
   locale?: SupportedLocale;
   tenantId?: number | string;
+};
+
+export type NewsCategory = News['category'];
+
+export type NewsQueryOptions = PageQueryOptions & {
+  category?: NewsCategory;
+  depth?: number;
+  limit?: number;
 };
 
 export type FormSubmissionEntry = {
@@ -46,14 +55,14 @@ function isPayloadSdk(value: unknown): value is PayloadSDK<Config> {
   return Boolean(value && typeof value === 'object' && 'find' in value);
 }
 
-function resolveClientAndOptions(
-  clientOrOptions?: PayloadSDK<Config> | PageQueryOptions,
+function resolveClientAndOptions<TOptions extends object = PageQueryOptions>(
+  clientOrOptions?: PayloadSDK<Config> | TOptions,
   maybeClient?: PayloadSDK<Config>,
-): { client: PayloadSDK<Config>; options: PageQueryOptions } {
+): { client: PayloadSDK<Config>; options: Partial<TOptions> } {
   const client = isPayloadSdk(clientOrOptions)
     ? clientOrOptions
     : (maybeClient ?? createCmsClient());
-  const options: PageQueryOptions = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
+  const options: Partial<TOptions> = isPayloadSdk(clientOrOptions) ? {} : (clientOrOptions ?? {});
   return { client, options };
 }
 
@@ -199,6 +208,76 @@ export async function getPublishedPages(
   });
 
   return result.docs;
+}
+
+/**
+ * Fetches published `News` articles ordered by `publishedAt` descending (optionally filtered by tenant and category).
+ */
+export async function getPublishedNews(
+  clientOrOptions?: PayloadSDK<Config> | NewsQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
+): Promise<News[]> {
+  const { client, options } = resolveClientAndOptions<NewsQueryOptions>(
+    clientOrOptions,
+    maybeClient,
+  );
+
+  const conditions: Where[] = [{ published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+  if (options.category !== undefined) {
+    conditions.push({ category: { equals: options.category } });
+  }
+
+  const result = await client.find({
+    collection: 'news',
+    depth: options.depth ?? 2,
+    limit: options.limit ?? 20,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
+    sort: '-publishedAt',
+    where: {
+      and: conditions,
+    },
+  });
+
+  return result.docs;
+}
+
+/**
+ * Fetches a single published `News` article by slug (optionally scoped by tenant, category, and locale).
+ */
+export async function getPublishedNewsBySlug(
+  slug: string,
+  clientOrOptions?: PayloadSDK<Config> | NewsQueryOptions,
+  maybeClient?: PayloadSDK<Config>,
+): Promise<News | null> {
+  const { client, options } = resolveClientAndOptions<NewsQueryOptions>(
+    clientOrOptions,
+    maybeClient,
+  );
+
+  const conditions: Where[] = [{ slug: { equals: slug } }, { published: { equals: true } }];
+  if (options.tenantId !== undefined) {
+    conditions.push({ tenant: { equals: options.tenantId } });
+  }
+  if (options.category !== undefined) {
+    conditions.push({ category: { equals: options.category } });
+  }
+
+  const result = await client.find({
+    collection: 'news',
+    depth: options.depth ?? 2,
+    limit: 1,
+    locale: options.locale ?? DEFAULT_LOCALE,
+    fallbackLocale: DEFAULT_LOCALE,
+    where: {
+      and: conditions,
+    },
+  });
+
+  return result.docs[0] ?? null;
 }
 
 /**

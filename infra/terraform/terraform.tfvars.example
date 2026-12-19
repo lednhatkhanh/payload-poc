@@ -1,0 +1,19 @@
+project_id   = "your-gcp-project-id"
+project_name = "payload-poc"
+environment  = "poc"
+region       = "us-central1"
+
+# Shared-core tier on ENTERPRISE edition for low-cost POC demos
+database_version = "POSTGRES_17"
+database_tier    = "db-f1-micro"
+database_name    = "payload"
+database_user    = "payload_app"
+
+# GCS media bucket configuration
+bucket_public_read  = true
+bucket_cors_origins = ["http://localhost:3000", "http://localhost:3001"]
+
+# Kubernetes Workload Identity target
+k8s_namespace            = "payload-poc"
+k8s_service_account_name = "payload-cms"
+enable_apis              = true

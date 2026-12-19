@@ -1,0 +1,57 @@
+# Dependencies & caches
+node_modules/
+**/node_modules/
+.pnpm-store/
+.turbo/
+**/.turbo/
+.next/
+**/.next/
+dist/
+**/dist/
+out/
+**/out/
+coverage/
+**/coverage/
+*.tsbuildinfo
+
+# Version control & editor/agent files
+.git/
+.github/
+.agents/
+.vscode/
+.idea/
+.DS_Store
+
+# Documentation & local artifacts
+docs/
+*.md
+LICENSE
+apps/cms/media/
+apps/cms/tests/
+apps/web/tests/
+*.log
+
+# Infrastructure & Terraform state
+infra/
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+
+# Environment files & credentials (defense in depth)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+id_rsa
+id_dsa
+id_ed25519
+id_ecdsa
+kubeconfig
+.npmrc

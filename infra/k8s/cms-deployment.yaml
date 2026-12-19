@@ -89,6 +89,12 @@ spec:
               value: '0.0.0.0'
             - name: RUN_MIGRATIONS
               value: 'true'
+            # Override internal service DNS in payload-config with the public CMS origin for serverURL/cookies.
+            - name: CMS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: payload-config
+                  key: NEXT_PUBLIC_CMS_URL
           envFrom:
             - configMapRef:
                 name: payload-config

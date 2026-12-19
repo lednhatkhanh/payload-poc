@@ -24,6 +24,8 @@ COPY --from=deps /app/packages ./packages
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .node-version ./
 COPY packages ./packages
 COPY apps/web ./apps/web
+ARG NEXT_PUBLIC_CMS_URL=http://localhost:3001
+ENV NEXT_PUBLIC_CMS_URL=${NEXT_PUBLIC_CMS_URL}
 RUN mkdir -p /app/apps/web/public
 RUN pnpm --filter web build
 RUN rm -f /app/apps/web/.next/standalone/apps/web/.env \

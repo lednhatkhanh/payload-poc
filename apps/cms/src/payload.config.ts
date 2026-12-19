@@ -21,6 +21,7 @@ import { buildLivePreviewUrl, resolveAllowedOrigins, resolveCmsServerUrl } from 
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
 import { shippingMcpPlugin } from './plugins/mcp.ts';
+import { canQueueEditorialJobs, notifyEditorialReviewTask } from './workflows/editorialReview.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -41,7 +42,10 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
+      beforeDashboard: [
+        '@/components/AdminBanner.tsx#AdminBanner',
+        '@/components/PendingReviewsWidget.tsx#PendingReviewsWidget',
+      ],
     },
     livePreview: {
       collections: ['pages', 'news'],
@@ -91,6 +95,14 @@ export default buildConfig({
     push: process.env.NODE_ENV !== 'production',
   }),
   editor: lexicalEditor(),
+  jobs: {
+    access: {
+      queue: ({ req }) => canQueueEditorialJobs(req.user),
+      run: ({ req }) => canQueueEditorialJobs(req.user),
+      cancel: ({ req }) => canQueueEditorialJobs(req.user),
+    },
+    tasks: [notifyEditorialReviewTask],
+  },
   localization: {
     locales: [
       { label: 'English', code: 'en' },

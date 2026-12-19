@@ -11,6 +11,7 @@
         "src/hooks/**/*.ts",
         "src/lib/**/*.ts",
         "src/plugins/**/*.ts",
+        "src/workflows/**/*.ts",
         "src/payload.config.ts"
       ],
       "outputs": ["../../packages/payload-types/src/payload-types.ts"]

@@ -31,6 +31,7 @@ function makeNews(overrides: Partial<News>): News {
     title: 'Sample News',
     slug: 'sample-news',
     category: 'advisory',
+    reviewStatus: 'approved',
     published: true,
     publishedAt: '2026-12-18T09:00:00.000Z',
     summary: 'Sample summary text.',

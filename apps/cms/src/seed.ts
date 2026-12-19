@@ -91,6 +91,8 @@ async function ensureHomePage(
       slug: 'home',
       title: data.en.title,
       summary: data.en.summary,
+      reviewStatus: 'approved',
+      _status: 'published',
       published: true,
     },
   });

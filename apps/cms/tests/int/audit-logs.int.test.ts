@@ -407,7 +407,9 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           title: `VN Audit Page ${runId}`,
           slug: `vn-audit-page-${runId}`,
           tenant: vnTenantId,
-          published: true,
+          reviewStatus: 'draft',
+          _status: 'draft',
+          published: false,
         },
       });
 
@@ -437,7 +439,9 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           slug: `vn-audit-news-${runId}`,
           category: 'advisory',
           tenant: vnTenantId,
-          published: true,
+          reviewStatus: 'draft',
+          _status: 'draft',
+          published: false,
         },
       });
 
@@ -725,6 +729,8 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           title: `VN Iso Page ${runId}`,
           slug: `vn-iso-page-${runId}`,
           tenant: vnTenantId,
+          reviewStatus: 'approved',
+          _status: 'published',
           published: true,
         },
       });
@@ -736,6 +742,8 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           title: `JP Iso Page ${runId}`,
           slug: `jp-iso-page-${runId}`,
           tenant: jpTenantId,
+          reviewStatus: 'approved',
+          _status: 'published',
           published: true,
         },
       });

@@ -37,6 +37,7 @@ describe('web CMS @payloadcms/sdk client boundary', () => {
       title: 'Global Ocean Freight Network',
       slug: 'home',
       summary: 'Connecting global trade lanes across 27 portals.',
+      reviewStatus: 'approved',
       published: true,
       createdAt: '2026-12-18T00:00:00.000Z',
       updatedAt: '2026-12-18T00:00:00.000Z',

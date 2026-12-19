@@ -4,15 +4,15 @@ export type GlobalRole = 'global-admin' | 'global-reviewer';
 export type TenantRole = 'country-admin' | 'editor' | 'reviewer';
 
 type UserTenantEntry = {
-  tenant?: unknown;
   roles?: readonly string[] | null;
+  tenant?: unknown;
 };
 
 export type UserLike =
   | {
       globalRoles?: readonly string[] | null;
       id?: number | string;
-      tenants?: ReadonlyArray<UserTenantEntry> | null;
+      tenants?: readonly UserTenantEntry[] | null;
     }
   | null
   | undefined;
@@ -39,6 +39,31 @@ export function isGlobalReviewer(user: UserLike): boolean {
  */
 export function hasGlobalTenantAccess(user: UserLike): boolean {
   return isGlobalAdmin(user) || isGlobalReviewer(user);
+}
+
+/**
+ * Returns deduplicated tenant IDs where the user holds the `country-admin` role.
+ */
+export function getCountryAdminTenantIds(user: UserLike): (number | string)[] {
+  if (!user?.tenants?.length) {
+    return [];
+  }
+
+  const seen = new Set<number | string>();
+  const tenantIds: (number | string)[] = [];
+
+  for (const membership of user.tenants) {
+    if (!membership?.roles?.includes('country-admin')) {
+      continue;
+    }
+    const tenantId = extractRelationId(membership.tenant);
+    if (tenantId !== null && !seen.has(tenantId)) {
+      seen.add(tenantId);
+      tenantIds.push(tenantId);
+    }
+  }
+
+  return tenantIds;
 }
 
 /**
@@ -72,13 +97,13 @@ export function getUserTenantRoles(
 /**
  * Returns all tenant IDs where the user holds a review-capable role (`country-admin` or `reviewer`).
  */
-export function getUserReviewableTenantIds(user: UserLike): Array<number | string> {
+export function getUserReviewableTenantIds(user: UserLike): (number | string)[] {
   if (!user?.tenants?.length) {
     return [];
   }
 
   const seen = new Set<string>();
-  const tenantIds: Array<number | string> = [];
+  const tenantIds: (number | string)[] = [];
 
   for (const entry of user.tenants) {
     const entryTenantId = extractRelationId(entry.tenant);

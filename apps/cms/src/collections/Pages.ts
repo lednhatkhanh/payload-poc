@@ -1,6 +1,7 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { type CollectionConfig, ValidationError } from 'payload';
 import { shippingEmbeddedBlocks, shippingPageBlocks } from '../blocks/index.ts';
+import { createAuditHooks } from '../hooks/auditLog.ts';
 import { extractRelationId } from '../lib/relations.ts';
 import {
   createEditorialAfterChangeHook,
@@ -10,6 +11,8 @@ import {
   editorialReviewFields,
   editorialUpdateAccess,
 } from '../workflows/editorialReview.ts';
+
+const auditHooks = createAuditHooks('pages');
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -76,7 +79,8 @@ export const Pages: CollectionConfig = {
       },
     ],
     beforeChange: [createEditorialBeforeChangeHook('pages')],
-    afterChange: [createEditorialAfterChangeHook('pages')],
+    afterChange: [createEditorialAfterChangeHook('pages'), auditHooks.afterChange],
+    afterDelete: [auditHooks.afterDelete],
   },
   fields: [
     {

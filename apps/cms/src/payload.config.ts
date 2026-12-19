@@ -9,6 +9,7 @@ import { buildConfig } from 'payload';
 import sharp from 'sharp';
 import type { Config } from '../../../packages/payload-types/src/payload-types.ts';
 import { hasGlobalTenantAccess, isGlobalAdmin } from './access/roles.ts';
+import { AuditLogs } from './collections/AuditLogs.ts';
 import { Media } from './collections/Media.ts';
 import { Navigation } from './collections/Navigation.ts';
 import { News } from './collections/News.ts';
@@ -44,7 +45,7 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation],
+  collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation, AuditLogs],
   cors: [webOrigin],
   csrf: [webOrigin],
   db: postgresAdapter({

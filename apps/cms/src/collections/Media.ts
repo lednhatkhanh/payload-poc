@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CollectionConfig } from 'payload';
+import { createAuditHooks } from '../hooks/auditLog.ts';
+
+const auditHooks = createAuditHooks('media');
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -18,6 +21,10 @@ export const Media: CollectionConfig = {
     create: ({ req }) => Boolean(req.user),
     update: ({ req }) => Boolean(req.user),
     delete: ({ req }) => Boolean(req.user),
+  },
+  hooks: {
+    afterChange: [auditHooks.afterChange],
+    afterDelete: [auditHooks.afterDelete],
   },
   upload: {
     staticDir: path.resolve(dirname, '../../media'),

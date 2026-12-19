@@ -1,4 +1,5 @@
 import { type CollectionConfig, ValidationError } from 'payload';
+import { createAuditHooks } from '../hooks/auditLog.ts';
 import { extractRelationId } from '../lib/relations.ts';
 import {
   createEditorialAfterChangeHook,
@@ -8,6 +9,8 @@ import {
   editorialReviewFields,
   editorialUpdateAccess,
 } from '../workflows/editorialReview.ts';
+
+const auditHooks = createAuditHooks('news');
 
 export const NEWS_CATEGORIES = [
   { label: 'Customer Advisory', value: 'advisory' },
@@ -91,7 +94,8 @@ export const News: CollectionConfig = {
       },
     ],
     beforeChange: [createEditorialBeforeChangeHook('news')],
-    afterChange: [createEditorialAfterChangeHook('news')],
+    afterChange: [createEditorialAfterChangeHook('news'), auditHooks.afterChange],
+    afterDelete: [auditHooks.afterDelete],
   },
   fields: [
     {

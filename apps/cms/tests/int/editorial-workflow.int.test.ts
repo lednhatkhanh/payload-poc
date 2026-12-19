@@ -607,7 +607,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     expect(queuedJobs.totalDocs).toBeGreaterThanOrEqual(2);
 
     // Run queued jobs through Payload Jobs Queue
-    await payload.jobs.run({ silent: true });
+    await payload.jobs.run({ limit: 100, silent: true });
 
     const pageEvents = dispatched.filter(
       (event) => event.collection === 'pages' && event.docId === String(page.id),
@@ -673,7 +673,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     expect(beforeRun.docs).toHaveLength(0);
 
     // Run jobs queue -> publishes document and syncs published: true
-    await payload.jobs.run({ silent: true });
+    await payload.jobs.run({ limit: 100, silent: true });
 
     const afterPublish = await payload.find({
       collection: 'pages',
@@ -698,7 +698,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     })) as { error?: string; message?: string };
     expect(unpublishResult.error).toBeUndefined();
 
-    await payload.jobs.run({ silent: true });
+    await payload.jobs.run({ limit: 100, silent: true });
 
     const afterUnpublish = await payload.find({
       collection: 'pages',

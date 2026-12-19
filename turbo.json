@@ -8,6 +8,7 @@
         "src/blocks/**/*.ts",
         "src/collections/**/*.ts",
         "src/globals/**/*.ts",
+        "src/hooks/**/*.ts",
         "src/plugins/**/*.ts",
         "src/workflows/**/*.ts",
         "src/payload.config.ts"

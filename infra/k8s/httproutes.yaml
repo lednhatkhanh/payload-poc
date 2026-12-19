@@ -1,0 +1,46 @@
+# Gateway API routing to Web (apps/web) and CMS (apps/cms).
+# For production / custom domains, add distinct `hostnames:` entries
+# (e.g., www.example.com and cms.example.com) so `/_next/static/*` assets
+# from both Next.js apps never collide on the same origin.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-route
+  namespace: payload-poc
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: payload-poc
+spec:
+  parentRefs:
+    - name: payload-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web-service
+          port: 3000
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: cms-route
+  namespace: payload-poc
+  labels:
+    app.kubernetes.io/name: cms
+    app.kubernetes.io/part-of: payload-poc
+spec:
+  parentRefs:
+    - name: payload-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /admin
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: cms-service
+          port: 3001

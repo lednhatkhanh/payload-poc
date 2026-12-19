@@ -36,6 +36,9 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-x64@7.1.2'
   - typescript@7.1.2
 
+overrides:
+  zod: '4.6.6'
+
 packageExtensions:
   '@payloadcms/plugin-mcp':
     dependencies:

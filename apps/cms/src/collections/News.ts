@@ -1,9 +1,12 @@
 import { type CollectionConfig, ValidationError } from 'payload';
+import { createAuditHooks } from '../hooks/auditLog.ts';
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
 } from '../hooks/revalidate.ts';
 import { extractRelationId } from '../lib/relations.ts';
+
+const auditHooks = createAuditHooks('news');
 
 export const NEWS_CATEGORIES = [
   { label: 'Customer Advisory', value: 'advisory' },
@@ -80,8 +83,8 @@ export const News: CollectionConfig = {
         return data;
       },
     ],
-    afterChange: [createRevalidateAfterChangeHook('news')],
-    afterDelete: [createRevalidateAfterDeleteHook('news')],
+    afterChange: [auditHooks.afterChange, createRevalidateAfterChangeHook('news')],
+    afterDelete: [auditHooks.afterDelete, createRevalidateAfterDeleteHook('news')],
   },
   fields: [
     {

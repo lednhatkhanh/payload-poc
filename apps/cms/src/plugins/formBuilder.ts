@@ -1,6 +1,10 @@
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder';
 import { type CollectionBeforeChangeHook, ValidationError } from 'payload';
+import { createAuditHooks } from '../hooks/auditLog.ts';
 import { extractRelationId } from '../lib/relations.ts';
+
+const formAuditHooks = createAuditHooks('forms');
+const formSubmissionAuditHooks = createAuditHooks('form-submissions');
 
 type FormRecord = {
   id: number | string;
@@ -121,6 +125,10 @@ export const shippingFormBuilderPlugin = formBuilderPlugin({
       update: ({ req }) => Boolean(req.user),
       delete: ({ req }) => Boolean(req.user),
     },
+    hooks: {
+      afterChange: [formAuditHooks.afterChange],
+      afterDelete: [formAuditHooks.afterDelete],
+    },
     fields: ({ defaultFields }) => [
       ...defaultFields.map((field) => {
         if ('name' in field && field.name === 'title' && field.type === 'text') {
@@ -187,6 +195,8 @@ export const shippingFormBuilderPlugin = formBuilderPlugin({
     ],
     hooks: {
       beforeChange: [stampSubmissionTenantFromForm],
+      afterChange: [formSubmissionAuditHooks.afterChange],
+      afterDelete: [formSubmissionAuditHooks.afterDelete],
     },
   },
 });

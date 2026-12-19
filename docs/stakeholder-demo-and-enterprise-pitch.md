@@ -50,7 +50,7 @@ pnpm --filter cms seed
 pnpm dev
 ```
 
-*(Schema note: `apps/cms/src/migrations/index.ts` currently has no committed migrations yet. In local development, Drizzle `push: true` (`NODE_ENV !== 'production'`) syncs schema automatically. When preparing production deployments, generate versioned migrations with `pnpm --filter cms migrate:create` and apply them via `pnpm --filter cms migrate`.)*
+*(Schema note: Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts` via `pnpm --filter cms migrate`. In local development, Drizzle `push: true` (`NODE_ENV !== 'production'`) syncs schema automatically. Use `pnpm --filter cms migrate:create` when adding new schema changes.)*
 
 *(Optional: override the default local demo account password before seeding with `DEMO_USER_PASSWORD=<your-local-password> pnpm --filter cms seed`.)*
 
@@ -73,10 +73,10 @@ Running `pnpm --filter cms seed` twice back-to-back produces **zero duplicates**
 
 - **27 Tenants** (1 `global` + 26 countries spanning Africa, Asia, Europe, Latin America, Middle East, North America, and Oceania)
 - **10 Site Settings & 10 Navigation records** (`global`, `jp`, `vn`, `sg`, `us`, `de`, `br`, `ae`, `za`, `au`)
-- **6 Public Sample Media assets** (generated programmatically in memory via Sharp with focal points `focalX`/`focalY` and localized `alt`/`caption`)
+- **10 Public Real Maritime Media assets** (real maritime photography uploaded with Sharp responsive sizes, focal points `focalX`/`focalY`, and localized `alt`/`caption`)
 - **16 Pages** covering **all 7 shipping layout blocks** (`hero`, `serviceGrid`, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, `richContent`), **embedded Lexical blocks**, and all editorial states (`draft`, `in_review`, `changes_requested`, `approved`/`published`)
 - **15 News Articles** covering **all 5 categories** (`advisory`, `service-update`, `press-release`, `local-notice`, `sustainability`) across all 7 regions and all 4 editorial states
-- **5 Tenant-Scoped Localized Forms** (`global-inquiry`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`)
+- **8 Tenant-Scoped Localized Forms** (`global-inquiry`, `contact-our-sales-team`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`)
 - **6 Role-Specific Demo Users**
 
 ---
@@ -103,17 +103,18 @@ Open **Payload Admin** at `http://localhost:3001/admin` and the **Public Storefr
 2. Visit **`http://localhost:3000/ja/services`**: the page title renders in Japanese (`グローバル定期船サービス`), while the intentionally untranslated `summary` and body gracefully fall back to English (`en`).
 3. Visit **`http://localhost:3000/vi/newsroom`**: the FP2 service update title renders in Vietnamese while its intentionally untranslated `summary` falls back to English.
 
-### Step 4: Modular Shipping Blocks & Local Information Portals
+### Step 4: Modular Shipping Blocks & 6-Tab Local Information Portals
 1. Open the Global corporate pages—**`http://localhost:3000/en`**, **`http://localhost:3000/en/services`**, and **`http://localhost:3000/en/sustainability`**—to inspect `hero`, `serviceGrid`, `advisoryBanner`, `schedulesCutoffs`, and `richContent`.
-2. Open the Country portals—**`http://localhost:3000/en/local-information/vn`** and **`http://localhost:3000/en/local-information/jp`**—to inspect `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and embedded Lexical blocks inside rich text content.
+2. Open the Country portals—**`http://localhost:3000/en/local-information/vn`** and **`http://localhost:3000/en/local-information/jp`**—to walk through the **6-tab Country Portal** (`Overview`, `Import`, `Export`, `Local Charges`, `Local Solutions`, `Resources`), combined **Local + Global news** scope filters, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and embedded Lexical blocks inside rich text content.
 3. Together these cover all 7 reusable shipping blocks (`hero`, `serviceGrid`, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, `richContent`). Show how editing a block in Payload Admin preserves schema consistency across every country portal without Drupal YAML drift.
 
-### Step 5: Tenant-Scoped Localized Forms & Server-Stamped Submission Integrity
-1. View the seeded forms:
+### Step 5: Tenant-Scoped Localized Forms, Contact Us Hub & Server-Stamped Submission Integrity
+1. View the **8 seeded forms**:
    - Multilingual (`en`/`vi`/`ja` labels): Global portal (`global-inquiry` in `en`/`vi`/`ja`), Vietnam portal (`vn-bl-amendment` in `en`/`vi`), and Japan portal (`jp-bl-amendment` in `en`/`ja`)
-   - English-seeded (`en`) examples: Singapore (`sg-local-feedback`) & Germany (`de-equipment-release`)
-2. Submit a test B/L amendment on the Vietnam portal and inspect **Form Submissions** as `global-admin@one-poc.example` or `vn-admin@one-poc.example`.
-3. Explain the security guarantee in `apps/cms/src/plugins/formBuilder.ts`: the `tenant` field on `form-submissions` has `create: () => false` / `update: () => false` and is derived strictly **server-side** from the parent form (`stampSubmissionTenantFromForm`), preventing spoofed cross-tenant submissions.
+   - Global Sales & English-seeded (`en`) examples: `contact-our-sales-team`, Singapore (`sg-local-feedback`), Germany (`de-equipment-release`), and United States (`us-bl-amendment`, `us-customer-inquiry`)
+2. Open **`http://localhost:3000/en/contact-us`** to show Customer Service vs. Sales routing cards and the searchable Local Offices directory, then launch the **2-step Sales Team inquiry wizard** at **`http://localhost:3000/en/contact-us/contact-our-sales-team`**.
+3. Submit a test B/L amendment on the Vietnam portal and inspect **Form Submissions** as `global-admin@one-poc.example` or `vn-admin@one-poc.example`.
+4. Explain the security guarantee in `apps/cms/src/plugins/formBuilder.ts`: the `tenant` field on `form-submissions` has `create: () => false` / `update: () => false` and is derived strictly **server-side** from the parent form (`stampSubmissionTenantFromForm`), preventing spoofed cross-tenant submissions.
 
 ### Step 6: Cross-App Live Preview & On-Demand Cache Revalidation
 1. In Payload Admin (`:3001`), open the **`vn` `home`** or **`global` `home`** page and click **Live Preview**.

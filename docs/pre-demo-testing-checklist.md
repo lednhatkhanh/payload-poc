@@ -2,7 +2,7 @@
 
 > **Companion to:** [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
 > **Purpose:** Complete end-to-end dry-run checklist to verify every live feature, role boundary, media asset, and talking point **before** presenting the ONE Global Shipping Portal POC (`payload-poc`) to stakeholders.  
-> **Current State:** Branch `chore/gcp-deploy-readiness` (commit `ba4e97b`, PR #22) • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally.
+> **Current State:** Branch `fix/pre-demo-polish` (following PR #24 `feat/local-portal-tabs-contact-forms`) • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
 
 ---
 
@@ -10,17 +10,19 @@
 
 | Surface | Live GKE (`136.81.119.34`) | Local Fallback |
 | :--- | :--- | :--- |
-| **Storefront (EN)** | `http://web.136.81.119.34.nip.io/en` | `http://localhost:3000/en` |
-| **Storefront (VI / JA)** | `http://web.136.81.119.34.nip.io/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
-| **Local Information Directory** | `http://web.136.81.119.34.nip.io/en/local-information` | `http://localhost:3000/en/local-information` |
-| **Vietnam Country Portal** | `http://web.136.81.119.34.nip.io/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
-| **Japan Country Portal (JA)** | `http://web.136.81.119.34.nip.io/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
-| **Unified Newsroom** | `http://web.136.81.119.34.nip.io/en/newsroom` | `http://localhost:3000/en/newsroom` |
-| **Global Services (JA Fallback Demo)** | `http://web.136.81.119.34.nip.io/ja/services` | `http://localhost:3000/ja/services` |
-| **Global Sustainability** | `http://web.136.81.119.34.nip.io/en/sustainability` | `http://localhost:3000/en/sustainability` |
-| **Payload CMS Admin** | `http://cms.136.81.119.34.nip.io/admin` | `http://localhost:3001/admin` |
-| **Audit Logs** | `http://cms.136.81.119.34.nip.io/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
-| **Payload MCP Endpoint** | `http://cms.136.81.119.34.nip.io/api/mcp` | `http://localhost:3001/api/mcp` |
+| **Storefront (EN)** | `https://web.136.81.119.34.nip.io/en` | `http://localhost:3000/en` |
+| **Storefront (VI / JA)** | `https://web.136.81.119.34.nip.io/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
+| **Local Information Directory** | `https://web.136.81.119.34.nip.io/en/local-information` | `http://localhost:3000/en/local-information` |
+| **Vietnam Country Portal (6-Tab)** | `https://web.136.81.119.34.nip.io/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
+| **Japan Country Portal (JA)** | `https://web.136.81.119.34.nip.io/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
+| **Contact Us Hub** | `https://web.136.81.119.34.nip.io/en/contact-us` | `http://localhost:3000/en/contact-us` |
+| **2-Step Sales Inquiry Wizard** | `https://web.136.81.119.34.nip.io/en/contact-us/contact-our-sales-team` | `http://localhost:3000/en/contact-us/contact-our-sales-team` |
+| **Unified Newsroom** | `https://web.136.81.119.34.nip.io/en/newsroom` | `http://localhost:3000/en/newsroom` |
+| **Global Services (JA Fallback Demo)** | `https://web.136.81.119.34.nip.io/ja/services` | `http://localhost:3000/ja/services` |
+| **Global Sustainability** | `https://web.136.81.119.34.nip.io/en/sustainability` | `http://localhost:3000/en/sustainability` |
+| **Payload CMS Admin** | `https://cms.136.81.119.34.nip.io/admin` | `http://localhost:3001/admin` |
+| **Audit Logs** | `https://cms.136.81.119.34.nip.io/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
+| **Payload MCP Endpoint** | `https://cms.136.81.119.34.nip.io/api/mcp` | `http://localhost:3001/api/mcp` |
 | **Health Checks** | `.../api/health` (both `web` and `cms`) | `http://localhost:3000/api/health` • `:3001/api/health` |
 
 ---
@@ -30,8 +32,8 @@
 ### Live GKE Health & Browser Setup
 - [ ] Storefront health check returns HTTP `200`:
   ```bash
-  curl -fsS -o /dev/null -w "web: %{http_code}\n" http://web.136.81.119.34.nip.io/api/health
-  curl -fsS -o /dev/null -w "cms: %{http_code}\n" http://cms.136.81.119.34.nip.io/api/health
+  curl -fsS -o /dev/null -w "web: %{http_code}\n" https://web.136.81.119.34.nip.io/api/health
+  curl -fsS -o /dev/null -w "cms: %{http_code}\n" https://cms.136.81.119.34.nip.io/api/health
   ```
 - [ ] GKE cluster, Gateway, and HTTPRoutes are healthy (optional if you have `kubectl` context active):
   ```bash
@@ -65,7 +67,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 
 | Role | Email | Tenant Scope | What to Verify |
 | :--- | :--- | :--- | :--- |
-| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants | Full CRUD, 27 tenants, 16 pages, 15 news, 10 media, 5 forms, all Audit Logs, global MCP key |
+| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants | Full CRUD, 27 tenants, 16 pages, 15 news, 10 media, 8 forms, all Audit Logs, global MCP key |
 | **Global Reviewer** | `global-reviewer@one-poc.example` | All 27 tenants | Can review/approve/publish across regions; sees `PendingReviewsWidget` |
 | **Country Admin (VN)** | `vn-admin@one-poc.example` | `vn` only | Full Vietnam CRUD, approve/publish `vn` docs, `vn`-only Audit Logs, sees `vn` form submissions |
 | **Country Editor (VN)** | `vn-editor@one-poc.example` | `vn` only | Only 3 pages, 2 news, 1 form; can submit `in_review`; **blocked (`403`)** from publishing; no Audit Log access |
@@ -77,9 +79,11 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 ## 4. Feature-by-Feature Self-Test Checklist (12 Areas)
 
 ### Test 1: Homepage, Real Photography & Quick Operations (Slide 5)
-- [ ] Open `http://web.136.81.119.34.nip.io/en` and verify the Maritime Editorial theme renders cleanly (`#0B192C` deep navy utility bar/footer, `#BD0E72` ONE magenta primary buttons, `#F6F8FB` mist background).
+- [ ] Open `https://web.136.81.119.34.nip.io/en` and verify the Maritime Editorial theme renders cleanly (`#0B192C` deep navy utility bar/footer, `#BD0E72` ONE magenta primary buttons, `#F6F8FB` mist background).
 - [ ] Verify the hero banner shows real maritime fleet photography (not placeholder/cartoon SVGs) with readable text contrast.
-- [ ] Test the floating Quick Operations tabs (`Price`, `Book`, `Track`, `Schedule`) and the header **Track Cargo** button.
+- [ ] Verify the primary navigation has **no duplicate links** and clicking **Track Cargo** scrolls to and focuses the Quick Operations bar.
+- [ ] Test the interactive floating Quick Operations bar: enter a container number (e.g., `ONEU9876543`) and click **Track Shipment** to inspect the inline sample tracking status card; test **Schedules** → `/services` and **Quote** / **Book** → `/contact-us/contact-our-sales-team`.
+- [ ] Verify the homepage forms band renders `Global Shipping Inquiry` paired with a clean **Contact Our Sales Team** CTA card launching the 2-step wizard (rather than rendering all 15 sales fields flat).
 - [ ] Confirm responsive layout at desktop (`1440px`), tablet (`768px`), and mobile (`375px`) — no horizontal overflow.
 - [ ] Verify images load with Sharp responsive `srcSet` variants (`thumbnail`/`card`/`hero`) and clean focal-point cropping.
 
@@ -89,9 +93,10 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Test region filtering and country search (e.g., search `Vietnam` → navigates to `/en/local-information/vn`; search `Japan` → `/en/local-information/jp`).
 - [ ] Spot-check at least one additional seeded portal (`sg`, `us`, `de`, `br`, `ae`, `za`, or `au`).
 
-### Test 3: Country Portals & All 7 Modular Shipping Blocks (Slide 6)
+### Test 3: 6-Tab Country Portals & All 7 Modular Shipping Blocks (Slide 6)
 - [ ] Visit `/en`, `/en/services`, and `/en/sustainability` to verify global corporate blocks (`hero`, `serviceGrid`, `advisoryBanner`, `schedulesCutoffs`, `richContent`).
-- [ ] Visit `/en/local-information/vn` and `/en/local-information/jp` to verify country blocks (`localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and **embedded Lexical blocks** inside rich text).
+- [ ] Visit `/en/local-information/vn` and `/en/local-information/jp` to verify the **6-tab Country Portal** experience (`Overview`, `Import`, `Export`, `Local Charges`, `Local Solutions`, `Resources`) plus deep-link tab routes (e.g., `/en/local-information/vn/export`).
+- [ ] Verify country blocks (`localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and **embedded Lexical blocks** inside rich text) and toggle the **Local / Global / All** news scope filter on the Overview tab.
 - [ ] Confirm schema consistency: all 7 reusable shipping blocks render with matching typography, spacing, and accessible markup across countries.
 
 ### Test 4: Unified Global & Local Newsroom & Draft Privacy (Slide 7)
@@ -117,7 +122,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - **16** Pages
   - **15** News articles (12 published + 3 non-published drafts)
   - **10** Media assets (real maritime photos in GCS)
-  - **5** Forms (`global-inquiry`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`)
+  - **8** Forms (`global-inquiry`, `contact-our-sales-team`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`)
   - **6** Demo Users
 - [ ] Sign in as **`vn-editor@one-poc.example`** (Window B) and verify **only Vietnam (`vn`)** records appear:
   - **3** Pages (`home`, `terminal-guide`, `tet-holiday-cutoffs-2027`)
@@ -140,10 +145,11 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Edit a draft title/summary in the sidebar without publishing and confirm the preview iframe refreshes live via `<RefreshRouteOnSave />`.
 - [ ] Publish a tiny reversible edit (e.g., append `[Preview Check]` to a non-hero summary) and verify the public storefront updates immediately via HMAC-SHA256 `X-Revalidation-Signature` webhook (`apps/web/src/app/api/revalidate`). **Revert the text immediately afterward.**
 
-### Test 9: Tenant-Scoped Dynamic Forms & Anti-Spoofing (Slide 9)
-- [ ] Confirm all 5 seeded forms exist and localized labels render properly:
+### Test 9: Tenant-Scoped Dynamic Forms, Contact Us Hub & Anti-Spoofing (Slide 9)
+- [ ] Confirm all **8 seeded forms** exist and localized labels render properly:
   - Multilingual: `global-inquiry` (`en`/`vi`/`ja`), `vn-bl-amendment` (`en`/`vi`), `jp-bl-amendment` (`en`/`ja`)
-  - English examples: `sg-local-feedback`, `de-equipment-release`
+  - Global Sales & English examples: `contact-our-sales-team`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`
+- [ ] Open `/en/contact-us` to verify Customer Service vs. Sales routing cards and the searchable Local Offices directory, then click through to **`/en/contact-us/contact-our-sales-team`** to walk through the **2-step Sales Team inquiry wizard** (`How can we help?` → `Contact Information`).
 - [ ] Submit a test B/L amendment via **`vn-bl-amendment`** on the Vietnam portal and confirm React Aria client/server validation works.
 - [ ] Inspect **Form Submissions** as **`vn-admin@one-poc.example`** (or `global-admin`) and verify the new submission is stamped with **`tenant = vn`** (derived server-side via `stampSubmissionTenantFromForm`, not trusted from the client payload).
 - [ ] Sign in as **`jp-admin@one-poc.example`** and confirm Vietnam's submission is **completely hidden**.
@@ -161,7 +167,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Test **Global Admin** key against the live endpoint:
   ```bash
   export GLOBAL_MCP_KEY="<paste-global-admin-key>"
-  curl -sS -X POST http://cms.136.81.119.34.nip.io/api/mcp \
+  curl -sS -X POST https://cms.136.81.119.34.nip.io/api/mcp \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
     -H "Authorization: users API-Key ${GLOBAL_MCP_KEY}" \
@@ -179,7 +185,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Test **Vietnam Editor** key:
   ```bash
   export VN_EDITOR_MCP_KEY="<paste-vn-editor-key>"
-  curl -sS -X POST http://cms.136.81.119.34.nip.io/api/mcp \
+  curl -sS -X POST https://cms.136.81.119.34.nip.io/api/mcp \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
     -H "Authorization: users API-Key ${VN_EDITOR_MCP_KEY}" \
@@ -194,7 +200,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
     }' | jq .
   ```
   - [ ] Confirm response shows **only `tenantCount: 1` (`vn`)**, **`pages: 3`**, **`news: 2`** (`overrideAuth` + `overrideAccess: false`).
-- [ ] Optional: swap `http://cms.136.81.119.34.nip.io/api/mcp` for `http://localhost:3001/api/mcp` if testing local fallback.
+- [ ] Optional: swap `https://cms.136.81.119.34.nip.io/api/mcp` for `http://localhost:3001/api/mcp` if testing local fallback.
 
 ### Test 12: Rehearsal Cleanup & Post-Demo Teardown (Slide 10)
 - [ ] **Before the live demo:** Revert any rehearsal changes:
@@ -214,10 +220,9 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 
 Flagged ahead of time so nothing catches you off guard during the live walkthrough:
 
-1. **Header navigation link wrapping on live GKE:** In `apps/web/src/components/PortalChrome.tsx`, static links (`Local Information`, `Newsroom`) render alongside CMS `navigation.items` (which also include `Local Information` and `Newsroom` on `global`), so the live primary nav can show duplicate links and wrap slightly on narrower laptop screens. Keep your demo window ≥ `1280px` wide; if asked, note it as a minor POC polish item rather than a CMS data issue.
-2. **Header logo on the live portal vs. slide deck:** The slide deck uses the official ONE SVG logo (`logo.8b5ca3fe.svg`), while the live GKE portal header still displays the seeded thumbnail (`one-global-brand-mark-1-400x300.png`). This was intentionally left unchanged for this POC pass.
-3. **Database migrations vs. local push:** Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts` (note that the older summary line in `docs/stakeholder-demo-and-enterprise-pitch.md` §2.2 predates this commit). Local dev (`NODE_ENV !== 'production'`) uses Drizzle `push: true`.
-4. **Local `pnpm build` inside sandboxed terminals:** If running Next.js builds inside strict OS sandboxes that block loopback TCP, Turbopack PostCSS child processes can hit `connect EPERM 127.0.0.1` (not an `nbox` bug — it builds cleanly in CI and Docker).
+1. **Header logo on the live portal vs. slide deck:** The slide deck uses the official ONE SVG logo (`logo.8b5ca3fe.svg`), while the live GKE portal header still displays the seeded thumbnail (`one-global-brand-mark-1-400x300.png`). This was intentionally left unchanged for this POC pass.
+2. **Database migrations vs. local push:** Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts`. Local dev (`NODE_ENV !== 'production'`) uses Drizzle `push: true`.
+3. **Local `pnpm build` inside sandboxed terminals:** If running Next.js builds inside strict OS sandboxes that block loopback TCP, Turbopack PostCSS child processes can hit `connect EPERM 127.0.0.1` (not an `nbox` bug — it builds cleanly in CI and Docker).
 
 ### Quick Executive Q&A Cheat Sheet
 

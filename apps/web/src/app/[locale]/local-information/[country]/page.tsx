@@ -5,6 +5,7 @@ import { CountryPortalView } from '../../../../components/CountryPortalView.tsx'
 import { PortalChrome } from '../../../../components/PortalChrome.tsx';
 import {
   getPublishedForms,
+  getPublishedPageBySlug,
   getPublishedPages,
   getTenantBySlug,
   getTenantNavigation,
@@ -40,19 +41,22 @@ export default async function CountryPortalPage({
 
   let siteSettings: SiteSetting | null = null;
   let navigation: Navigation | null = null;
+  let homePage: Page | null = null;
   let pages: Page[] = [];
   let forms: Form[] = [];
 
   try {
-    [siteSettings, navigation, pages, forms] = await Promise.all([
+    [siteSettings, navigation, homePage, pages, forms] = await Promise.all([
       getTenantSiteSettings(countryTenant.id, activeLocale),
       getTenantNavigation(countryTenant.id, activeLocale),
+      getPublishedPageBySlug('home', { locale: activeLocale, tenantId: countryTenant.id }),
       getPublishedPages({ locale: activeLocale, tenantId: countryTenant.id }),
       getPublishedForms({ locale: activeLocale, tenantId: countryTenant.id }),
     ]);
   } catch {
     siteSettings = null;
     navigation = null;
+    homePage = null;
     pages = [];
     forms = [];
   }
@@ -62,6 +66,7 @@ export default async function CountryPortalPage({
       <CountryPortalView
         country={countryTenant}
         forms={forms}
+        homePage={homePage}
         locale={activeLocale}
         navigation={navigation}
         pages={pages}

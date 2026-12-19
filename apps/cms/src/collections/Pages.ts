@@ -1,4 +1,6 @@
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { type CollectionConfig, ValidationError } from 'payload';
+import { shippingEmbeddedBlocks, shippingPageBlocks } from '../blocks/index.ts';
 import { extractRelationId } from '../lib/relations.ts';
 
 export const Pages: CollectionConfig = {
@@ -91,6 +93,20 @@ export const Pages: CollectionConfig = {
       name: 'content',
       type: 'richText',
       localized: true,
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [
+          ...defaultFeatures,
+          BlocksFeature({
+            blocks: shippingEmbeddedBlocks,
+          }),
+        ],
+      }),
+    },
+    {
+      name: 'layout',
+      type: 'blocks',
+      localized: true,
+      blocks: shippingPageBlocks,
     },
     {
       name: 'published',

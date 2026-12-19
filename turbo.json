@@ -5,6 +5,7 @@
     "generate:types": {
       "description": "Generate TypeScript definitions for Payload collections and globals into @repo/payload-types.",
       "inputs": [
+        "src/blocks/**/*.ts",
         "src/collections/**/*.ts",
         "src/globals/**/*.ts",
         "src/plugins/**/*.ts",

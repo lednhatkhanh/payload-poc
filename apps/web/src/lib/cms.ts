@@ -159,6 +159,7 @@ export async function getPublishedPageBySlug(
 
   const result = await client.find({
     collection: 'pages',
+    depth: 2,
     limit: 1,
     locale: options.locale ?? DEFAULT_LOCALE,
     fallbackLocale: DEFAULT_LOCALE,
@@ -189,6 +190,7 @@ export async function getPublishedPages(
 
   const result = await client.find({
     collection: 'pages',
+    depth: 2,
     limit: 20,
     locale: options.locale ?? DEFAULT_LOCALE,
     fallbackLocale: DEFAULT_LOCALE,

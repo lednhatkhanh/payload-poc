@@ -1,8 +1,9 @@
 'use client';
 
-import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, News, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { AppLink, ResponsiveMedia } from '@repo/ui';
 import type React from 'react';
+import { formatNewsDate, getNewsCategoryLabel } from '../lib/news.ts';
 import { DynamicForm } from './DynamicForm.tsx';
 import { PageBlocks, PageRichText } from './PageBlocks.tsx';
 
@@ -12,6 +13,7 @@ export type CountryPortalViewProps = {
   homePage?: Page | null;
   locale: string;
   navigation?: Navigation | null;
+  news?: News[];
   pages?: Page[];
   siteSettings?: SiteSetting | null;
 };
@@ -54,6 +56,7 @@ export function CountryPortalView({
   homePage,
   locale,
   navigation,
+  news = [],
   pages = [],
   siteSettings,
 }: CountryPortalViewProps): React.JSX.Element {
@@ -186,6 +189,69 @@ export function CountryPortalView({
             <p className="mt-2 text-sm text-ink-muted">{mod.description}</p>
           </article>
         ))}
+      </section>
+
+      <section aria-label={`${country.name} local news`} className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-ink">
+              {country.name} Local News &amp; Advisories
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Published notices and operational updates scoped strictly to {country.name}.
+            </p>
+          </div>
+          <AppLink href={`${basePath}/newsroom`} variant="inline">
+            View all newsroom
+          </AppLink>
+        </div>
+
+        {news.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {news.map((article) => {
+              const formattedDate = formatNewsDate(article.publishedAt, locale);
+              const detailHref = `${basePath}/local-information/${country.slug}/news/${article.slug}`;
+
+              return (
+                <article
+                  key={article.id}
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded border border-brand-tint-border bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand">
+                      {getNewsCategoryLabel(article.category)}
+                    </span>
+                    {formattedDate ? (
+                      <time
+                        dateTime={article.publishedAt ?? undefined}
+                        className="text-xs text-ink-subtle"
+                      >
+                        {formattedDate}
+                      </time>
+                    ) : null}
+                  </div>
+                  <h3 className="text-base leading-snug font-semibold text-ink">
+                    <AppLink href={detailHref} variant="nav">
+                      {article.title}
+                    </AppLink>
+                  </h3>
+                  {article.summary ? (
+                    <p className="flex-1 text-sm text-ink-muted">{article.summary}</p>
+                  ) : (
+                    <div className="flex-1" />
+                  )}
+                  <AppLink href={detailHref} variant="inline">
+                    Read advisory
+                  </AppLink>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-border bg-surface-muted p-5 text-sm text-ink-muted">
+            No local news articles published for {country.name} yet.
+          </p>
+        )}
       </section>
 
       {forms.length > 0 ? (

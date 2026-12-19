@@ -1,10 +1,11 @@
-import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, News, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { notFound } from 'next/navigation';
 import type React from 'react';
 import { CountryPortalView } from '../../../../components/CountryPortalView.tsx';
 import { PortalChrome } from '../../../../components/PortalChrome.tsx';
 import {
   getPublishedForms,
+  getPublishedNews,
   getPublishedPageBySlug,
   getPublishedPages,
   getTenantBySlug,
@@ -44,14 +45,16 @@ export default async function CountryPortalPage({
   let homePage: Page | null = null;
   let pages: Page[] = [];
   let forms: Form[] = [];
+  let news: News[] = [];
 
   try {
-    [siteSettings, navigation, homePage, pages, forms] = await Promise.all([
+    [siteSettings, navigation, homePage, pages, forms, news] = await Promise.all([
       getTenantSiteSettings(countryTenant.id, activeLocale),
       getTenantNavigation(countryTenant.id, activeLocale),
       getPublishedPageBySlug('home', { locale: activeLocale, tenantId: countryTenant.id }),
       getPublishedPages({ locale: activeLocale, tenantId: countryTenant.id }),
       getPublishedForms({ locale: activeLocale, tenantId: countryTenant.id }),
+      getPublishedNews({ locale: activeLocale, tenantId: countryTenant.id }),
     ]);
   } catch {
     siteSettings = null;
@@ -59,6 +62,7 @@ export default async function CountryPortalPage({
     homePage = null;
     pages = [];
     forms = [];
+    news = [];
   }
 
   return (
@@ -69,6 +73,7 @@ export default async function CountryPortalPage({
         homePage={homePage}
         locale={activeLocale}
         navigation={navigation}
+        news={news}
         pages={pages}
         siteSettings={siteSettings}
       />

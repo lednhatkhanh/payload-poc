@@ -24,6 +24,8 @@ export const NEWS_CATEGORIES = [
   { label: 'Sustainability', value: 'sustainability' },
 ] as const;
 
+export type NewsCategory = (typeof NEWS_CATEGORIES)[number]['value'];
+
 export const News: CollectionConfig = {
   slug: 'news',
   admin: {

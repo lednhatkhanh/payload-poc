@@ -18,12 +18,21 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 ## Quickstart
 
 ```bash
+# 1. Configure local environment variables (required for Live Preview & revalidation)
+cp apps/cms/.env.example apps/cms/.env
+cp apps/web/.env.example apps/web/.env
+# Set matching DRAFT_PREVIEW_SECRET and REVALIDATION_SECRET values in both .env files
+
+# 2. Start PostgreSQL 17 and install dependencies
 docker compose up -d postgres
 pnpm install --frozen-lockfile
-pnpm --filter cms migrate
+
+# 3. Seed stakeholder demo data (idempotent) and start both apps
 pnpm --filter cms seed
 pnpm dev
 ```
+
+_(Schema note: `apps/cms/src/migrations/index.ts` currently has no committed migrations yet. Local development syncs schema automatically via Drizzle `push: true` when `NODE_ENV !== 'production'`. Use `pnpm --filter cms migrate:create` to generate versioned migrations and `pnpm --filter cms migrate` to apply them in production.)_
 
 - Payload Admin: `http://localhost:3001/admin`
 - Storefront: `http://localhost:3000/en`

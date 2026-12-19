@@ -1,6 +1,9 @@
 import type { Payload } from 'payload';
 import sharp from 'sharp';
 import type { Page } from '../../../../packages/payload-types/src/payload-types.ts';
+import type { GlobalRole, TenantRole } from '../access/roles.ts';
+import type { NewsCategory } from '../collections/News.ts';
+import type { SupportedLocale } from '../constants/tenants.ts';
 import type { ReviewStatus } from '../workflows/editorialReview.ts';
 import { type SeedTenantsSummary, seedCanonicalTenants } from './seedTenants.ts';
 
@@ -20,7 +23,7 @@ export type SeedDemoSummary = {
   forms: CollectionSeedCounts;
 };
 
-export const DEMO_DEFAULT_PASSWORD = process.env.DEMO_USER_PASSWORD ?? 'OnePocDemo!2026';
+export const DEMO_DEFAULT_PASSWORD = 'OnePocDemo!2026';
 
 export const DEMO_TENANT_SLUGS = [
   'global',
@@ -34,23 +37,6 @@ export const DEMO_TENANT_SLUGS = [
   'za',
   'au',
 ] as const;
-
-export const DEMO_USER_EMAILS = [
-  'global-admin@one-poc.example',
-  'global-reviewer@one-poc.example',
-  'vn-admin@one-poc.example',
-  'vn-editor@one-poc.example',
-  'jp-admin@one-poc.example',
-  'jp-editor@one-poc.example',
-] as const;
-
-type DemoLocale = 'en' | 'vi' | 'ja';
-type NewsCategory =
-  | 'advisory'
-  | 'service-update'
-  | 'press-release'
-  | 'local-notice'
-  | 'sustainability';
 
 const SEED_CONTEXT = { disableRevalidate: true };
 
@@ -267,10 +253,10 @@ async function createSampleBannerPng(spec: MediaSeedSpec): Promise<Buffer> {
 type DemoUserSpec = {
   email: string;
   name: string;
-  globalRoles?: Array<'global-admin' | 'global-reviewer'>;
+  globalRoles?: GlobalRole[];
   tenantAssignments?: Array<{
     tenantSlug: string;
-    roles: Array<'country-admin' | 'editor' | 'reviewer'>;
+    roles: TenantRole[];
   }>;
 };
 
@@ -306,6 +292,8 @@ const DEMO_USERS: readonly DemoUserSpec[] = [
     tenantAssignments: [{ tenantSlug: 'jp', roles: ['editor'] }],
   },
 ];
+
+export const DEMO_USER_EMAILS: readonly string[] = DEMO_USERS.map((user) => user.email);
 
 const MEDIA_SEEDS: readonly MediaSeedSpec[] = [
   {
@@ -431,6 +419,8 @@ const MEDIA_SEEDS: readonly MediaSeedSpec[] = [
     },
   },
 ];
+
+export const DEMO_MEDIA_FILENAMES: readonly string[] = MEDIA_SEEDS.map((spec) => spec.filename);
 
 type SiteSettingsSeed = {
   tenantSlug: string;
@@ -2063,6 +2053,7 @@ const NEWS_SEEDS: readonly NewsSeedSpec[] = [
 async function ensureDemoUsers(
   payload: Payload,
   tenantIdsBySlug: Record<string, number>,
+  demoPassword: string,
 ): Promise<{ counts: CollectionSeedCounts; userIdsByEmail: Record<string, number> }> {
   let created = 0;
   let existing = 0;
@@ -2098,7 +2089,7 @@ async function ensureDemoUsers(
       context: SEED_CONTEXT,
       data: {
         email: spec.email,
-        password: DEMO_DEFAULT_PASSWORD,
+        password: demoPassword,
         name: spec.name,
         ...(spec.globalRoles ? { globalRoles: spec.globalRoles } : {}),
         ...(tenants.length > 0 ? { tenants } : {}),
@@ -2125,23 +2116,36 @@ async function ensureSampleMedia(
       continue;
     }
 
-    const found = await payload.find({
+    const exactMatch = await payload.find({
       collection: 'media',
       limit: 1,
       depth: 0,
       locale: 'en',
       overrideAccess: true,
       where: {
-        and: [
-          { tenant: { equals: tenantId } },
-          {
-            or: [{ filename: { equals: spec.filename } }, { alt: { equals: spec.en.alt } }],
-          },
-        ],
+        and: [{ tenant: { equals: tenantId } }, { filename: { equals: spec.filename } }],
       },
     });
 
-    const existingDoc = found.docs[0];
+    const stem = spec.filename.replace(/\.[^.]+$/, '');
+    const existingDoc =
+      exactMatch.docs[0] ??
+      (
+        await payload.find({
+          collection: 'media',
+          limit: 1,
+          depth: 0,
+          locale: 'en',
+          overrideAccess: true,
+          where: {
+            and: [
+              { tenant: { equals: tenantId } },
+              { filename: { contains: stem } },
+              { alt: { equals: spec.en.alt } },
+            ],
+          },
+        })
+      ).docs[0];
     if (existingDoc) {
       mediaIdsByKey[spec.key] = existingDoc.id;
       existing += 1;
@@ -2169,7 +2173,7 @@ async function ensureSampleMedia(
       },
     });
 
-    for (const locale of ['vi', 'ja'] as const satisfies readonly DemoLocale[]) {
+    for (const locale of ['vi', 'ja'] as const satisfies readonly SupportedLocale[]) {
       const localized = spec[locale];
       if (!localized) {
         continue;
@@ -2614,8 +2618,13 @@ async function ensureForms(
  * Uses `context: { disableRevalidate: true }` so seeding never dispatches outbound webhooks.
  */
 export async function seedDemoData(payload: Payload): Promise<SeedDemoSummary> {
+  const demoPassword = process.env.DEMO_USER_PASSWORD ?? DEMO_DEFAULT_PASSWORD;
   const tenants = await seedCanonicalTenants(payload);
-  const { counts: users, userIdsByEmail } = await ensureDemoUsers(payload, tenants.tenantIdsBySlug);
+  const { counts: users, userIdsByEmail } = await ensureDemoUsers(
+    payload,
+    tenants.tenantIdsBySlug,
+    demoPassword,
+  );
   const { counts: media, mediaIdsByKey } = await ensureSampleMedia(
     payload,
     tenants.tenantIdsBySlug,

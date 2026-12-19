@@ -34,9 +34,9 @@ export function AccessibleForm({ className, ...props }: AccessibleFormProps): Re
 }
 
 const fieldWrapperClassName = 'flex flex-col gap-1.5';
-const labelClassName = 'text-sm font-medium text-ink';
+const labelClassName = 'text-xs font-semibold tracking-wide text-ink uppercase';
 const inputBaseClassName =
-  'w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink transition-colors outline-none placeholder:text-ink-subtle focus:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 data-[invalid]:border-danger';
+  'w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink shadow-xs transition-all outline-none placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 data-[invalid]:border-danger';
 const errorClassName = 'text-xs font-medium text-danger';
 
 function RequiredMark(): React.JSX.Element {
@@ -113,7 +113,7 @@ export function FormNumberField({
         {label}
         {isRequired ? <RequiredMark /> : null}
       </Label>
-      <Input placeholder={placeholder} className={inputBaseClassName} />
+      <Input placeholder={placeholder} className={cn(inputBaseClassName, 'tabular-nums')} />
       <FieldError className={errorClassName} />
     </NumberField>
   );
@@ -154,19 +154,19 @@ export function FormSelectField({
         {label}
         {isRequired ? <RequiredMark /> : null}
       </Label>
-      <Button className="flex w-full cursor-pointer items-center justify-between rounded-md border border-border-strong bg-surface px-3 py-2 text-left text-sm text-ink transition-colors outline-none hover:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 data-[invalid]:border-danger">
+      <Button className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink shadow-xs transition-all outline-none hover:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 data-[invalid]:border-danger">
         <SelectValue className="truncate data-[placeholder]:text-ink-subtle" />
-        <span aria-hidden="true" className="text-ink-subtle">
+        <span aria-hidden="true" className="ml-2 text-xs text-ink-subtle">
           ▾
         </span>
       </Button>
-      <Popover className="z-50 min-w-48 rounded-md border border-border-strong bg-surface p-1 shadow-md">
+      <Popover className="z-50 min-w-52 rounded-xl border border-border bg-surface p-1.5 card-elevated-hover">
         <ListBox items={options} className="outline-none">
           {(item) => (
             <ListBoxItem
               id={item.value}
               textValue={item.label}
-              className="cursor-pointer rounded-sm px-3 py-2 text-sm text-ink outline-none data-[focused]:bg-brand-tint data-[focused]:text-brand data-[selected]:bg-brand-tint data-[selected]:font-semibold data-[selected]:text-brand"
+              className="cursor-pointer rounded-lg px-3 py-2 text-sm text-ink transition-colors outline-none data-[focused]:bg-brand-tint data-[focused]:text-brand data-[selected]:bg-brand-tint data-[selected]:font-semibold data-[selected]:text-brand"
             >
               {item.label}
             </ListBoxItem>
@@ -197,7 +197,7 @@ export function FormRadioGroupField({
     <RadioGroup
       isRequired={isRequired}
       className={composeRenderProps(className, (resolvedClassName) =>
-        cn('flex flex-col gap-2', resolvedClassName),
+        cn('flex flex-col gap-2.5', resolvedClassName),
       )}
       {...props}
     >

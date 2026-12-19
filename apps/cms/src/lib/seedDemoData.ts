@@ -1,5 +1,7 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Payload } from 'payload';
-import sharp from 'sharp';
 import type { Page } from '../../../../packages/payload-types/src/payload-types.ts';
 import type { GlobalRole, TenantRole } from '../access/roles.ts';
 import type { NewsCategory } from '../collections/News.ts';
@@ -176,78 +178,18 @@ type MediaSeedSpec = {
   key: string;
   tenantSlug: string;
   filename: string;
-  width: number;
-  height: number;
-  primaryHex: string;
-  secondaryHex: string;
-  accentHex: string;
+  mimeType: 'image/jpeg' | 'image/png';
   focalX: number;
   focalY: number;
-  variant: 'fleet' | 'mark' | 'terminal';
   en: { alt: string; caption?: string };
   vi?: { alt: string; caption?: string };
   ja?: { alt: string; caption?: string };
 };
 
-function buildMaritimeSvg(spec: MediaSeedSpec): string {
-  const { width, height, primaryHex, secondaryHex, accentHex, variant } = spec;
+const SEED_ASSETS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'seed-assets');
 
-  if (variant === 'mark') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <rect width="${width}" height="${height}" fill="${primaryHex}"/>
-      <rect x="48" y="48" width="${width - 96}" height="${height - 96}" rx="28" fill="none" stroke="${accentHex}" stroke-width="14"/>
-      <polygon points="180,260 620,260 560,310 220,310" fill="${accentHex}"/>
-      <rect x="250" y="185" width="90" height="65" rx="6" fill="${secondaryHex}"/>
-      <rect x="355" y="155" width="90" height="95" rx="6" fill="${accentHex}"/>
-      <rect x="460" y="195" width="90" height="55" rx="6" fill="${secondaryHex}"/>
-    </svg>`;
-  }
-
-  if (variant === 'terminal') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${secondaryHex}"/>
-          <stop offset="100%" stop-color="${primaryHex}"/>
-        </linearGradient>
-      </defs>
-      <rect width="${width}" height="${height}" fill="url(#sky)"/>
-      <rect x="0" y="${Math.round(height * 0.68)}" width="${width}" height="${Math.round(height * 0.32)}" fill="#0f172a"/>
-      <rect x="${Math.round(width * 0.12)}" y="${Math.round(height * 0.25)}" width="24" height="${Math.round(height * 0.43)}" fill="${accentHex}"/>
-      <rect x="${Math.round(width * 0.1)}" y="${Math.round(height * 0.28)}" width="${Math.round(width * 0.34)}" height="20" fill="${accentHex}"/>
-      <rect x="${Math.round(width * 0.56)}" y="${Math.round(height * 0.22)}" width="24" height="${Math.round(height * 0.46)}" fill="#e2e8f0"/>
-      <rect x="${Math.round(width * 0.46)}" y="${Math.round(height * 0.26)}" width="${Math.round(width * 0.38)}" height="18" fill="#e2e8f0"/>
-      <rect x="${Math.round(width * 0.18)}" y="${Math.round(height * 0.53)}" width="140" height="90" rx="4" fill="${accentHex}"/>
-      <rect x="${Math.round(width * 0.3)}" y="${Math.round(height * 0.49)}" width="160" height="125" rx="4" fill="#f8fafc" fill-opacity="0.9"/>
-      <rect x="${Math.round(width * 0.44)}" y="${Math.round(height * 0.55)}" width="190" height="80" rx="4" fill="${accentHex}" fill-opacity="0.85"/>
-      <rect x="${Math.round(width * 0.62)}" y="${Math.round(height * 0.5)}" width="170" height="120" rx="4" fill="#cbd5e1"/>
-      <line x1="0" y1="${Math.round(height * 0.78)}" x2="${width}" y2="${Math.round(height * 0.78)}" stroke="${accentHex}" stroke-width="6" stroke-opacity="0.6"/>
-    </svg>`;
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <defs>
-      <linearGradient id="ocean" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${primaryHex}"/>
-        <stop offset="60%" stop-color="${secondaryHex}"/>
-        <stop offset="100%" stop-color="#0f172a"/>
-      </linearGradient>
-    </defs>
-    <rect width="${width}" height="${height}" fill="url(#ocean)"/>
-    <circle cx="${Math.round(width * 0.82)}" cy="${Math.round(height * 0.24)}" r="${Math.round(height * 0.14)}" fill="${accentHex}" fill-opacity="0.35"/>
-    <path d="M0 ${Math.round(height * 0.66)} Q ${Math.round(width * 0.25)} ${Math.round(height * 0.62)} ${Math.round(width * 0.5)} ${Math.round(height * 0.67)} T ${width} ${Math.round(height * 0.65)} L ${width} ${height} L 0 ${height} Z" fill="#0f172a" fill-opacity="0.72"/>
-    <polygon points="${Math.round(width * 0.16)},${Math.round(height * 0.54)} ${Math.round(width * 0.84)},${Math.round(height * 0.54)} ${Math.round(width * 0.76)},${Math.round(height * 0.67)} ${Math.round(width * 0.22)},${Math.round(height * 0.67)}" fill="${accentHex}"/>
-    <rect x="${Math.round(width * 0.24)}" y="${Math.round(height * 0.42)}" width="120" height="90" rx="6" fill="#ffffff" fill-opacity="0.92"/>
-    <rect x="${Math.round(width * 0.34)}" y="${Math.round(height * 0.37)}" width="150" height="135" rx="6" fill="${primaryHex}"/>
-    <rect x="${Math.round(width * 0.46)}" y="${Math.round(height * 0.43)}" width="130" height="84" rx="6" fill="#e2e8f0"/>
-    <rect x="${Math.round(width * 0.57)}" y="${Math.round(height * 0.39)}" width="140" height="118" rx="6" fill="#f8fafc" fill-opacity="0.88"/>
-    <rect x="${Math.round(width * 0.69)}" y="${Math.round(height * 0.33)}" width="85" height="168" rx="6" fill="#cbd5e1"/>
-  </svg>`;
-}
-
-async function createSampleBannerPng(spec: MediaSeedSpec): Promise<Buffer> {
-  const svg = Buffer.from(buildMaritimeSvg(spec));
-  return sharp(svg).png().toBuffer();
+async function loadSeedAssetBuffer(filename: string): Promise<Buffer> {
+  return fs.readFile(path.join(SEED_ASSETS_DIR, filename));
 }
 
 type DemoUserSpec = {
@@ -299,39 +241,29 @@ const MEDIA_SEEDS: readonly MediaSeedSpec[] = [
   {
     key: 'globalHero',
     tenantSlug: 'global',
-    filename: 'one-global-fleet-hero.png',
-    width: 1600,
-    height: 900,
-    primaryHex: '#bd0f72',
-    secondaryHex: '#4c1d95',
-    accentHex: '#f8fafc',
+    filename: 'one-global-fleet-hero.jpg',
+    mimeType: 'image/jpeg',
     focalX: 50,
-    focalY: 45,
-    variant: 'fleet',
+    focalY: 48,
     en: {
-      alt: 'Container vessel sailing across the global ONE ocean network',
+      alt: 'ONE Aquila magenta container vessel sailing across open ocean waters',
       caption: 'Consolidated global fleet serving 7 shipping regions from a single CMS.',
     },
     vi: {
-      alt: 'Tàu container hoạt động trên mạng lưới vận tải biển toàn cầu ONE',
+      alt: 'Tàu container màu hồng cánh sen ONE Aquila hoạt động trên đại dương',
       caption: 'Đội tàu toàn cầu kết nối 7 khu vực vận tải trên một nền tảng CMS duy nhất.',
     },
     ja: {
-      alt: 'グローバルONE海運ネットワークを航行するコンテナ船',
+      alt: '外洋を航行するマゼンタ船体のONE Aquilaコンテナ船',
     },
   },
   {
     key: 'globalLogo',
     tenantSlug: 'global',
     filename: 'one-global-brand-mark.png',
-    width: 800,
-    height: 400,
-    primaryHex: '#bd0f72',
-    secondaryHex: '#881337',
-    accentHex: '#ffffff',
+    mimeType: 'image/png',
     focalX: 50,
     focalY: 50,
-    variant: 'mark',
     en: {
       alt: 'ONE Shipping POC brand mark',
     },
@@ -345,77 +277,105 @@ const MEDIA_SEEDS: readonly MediaSeedSpec[] = [
   {
     key: 'vnTerminal',
     tenantSlug: 'vn',
-    filename: 'vn-cat-lai-terminal.png',
-    width: 1600,
-    height: 900,
-    primaryHex: '#9d174d',
-    secondaryHex: '#1e3a5f',
-    accentHex: '#f472b6',
-    focalX: 35,
-    focalY: 60,
-    variant: 'terminal',
+    filename: 'vn-cat-lai-terminal.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 45,
     en: {
-      alt: 'Gantry cranes operating at Cat Lai Container Terminal in Ho Chi Minh City',
+      alt: 'Deep-sea vessel and port operations at Cat Lai Terminal in Ho Chi Minh City',
       caption: 'Southern Vietnam export gateway supporting weekly trans-Pacific loops.',
     },
     vi: {
-      alt: 'Cẩu giàn đang hoạt động tại cảng container Cát Lái TP. Hồ Chí Minh',
+      alt: 'Hoạt động tàu biển và khai thác cảng tại Cát Lái TP. Hồ Chí Minh',
       caption: 'Cửa ngõ xuất khẩu miền Nam Việt Nam với các tuyến xuyên Thái Bình Dương hàng tuần.',
     },
   },
   {
     key: 'jpPort',
     tenantSlug: 'jp',
-    filename: 'jp-yokohama-port.png',
-    width: 1600,
-    height: 900,
-    primaryHex: '#be185d',
-    secondaryHex: '#1e293b',
-    accentHex: '#fbcfe8',
-    focalX: 60,
-    focalY: 40,
-    variant: 'terminal',
+    filename: 'jp-yokohama-port.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 48,
     en: {
-      alt: 'Container terminal berth operations at Port of Yokohama',
+      alt: 'Ocean Network Express magenta container vessel entering Tokyo Bay harbor',
       caption: 'Kanto gateway terminal supporting Japan export documentation and cut-offs.',
     },
     ja: {
-      alt: '横浜港コンテナターミナルの荷役作業風景',
+      alt: '東京湾へ入港するOcean Network Expressのコンテナ船',
       caption: '日本の輸出手続き・カットオフに対応する関東ゲートウェイターミナル。',
     },
   },
   {
     key: 'sgPort',
     tenantSlug: 'sg',
-    filename: 'sg-tuas-mega-port.png',
-    width: 1600,
-    height: 900,
-    primaryHex: '#831843',
-    secondaryHex: '#0f766e',
-    accentHex: '#f8fafc',
+    filename: 'sg-tuas-mega-port.jpg',
+    mimeType: 'image/jpeg',
     focalX: 50,
-    focalY: 50,
-    variant: 'terminal',
+    focalY: 48,
     en: {
-      alt: 'Automated berth operations at Tuas Mega Port Singapore',
+      alt: 'Quay gantry cranes lined along the container terminal berth in Singapore',
       caption: 'Regional transshipment hub connecting Asia, Europe, Middle East, and Oceania.',
     },
   },
   {
     key: 'deTerminal',
     tenantSlug: 'de',
-    filename: 'de-hamburg-terminal.png',
-    width: 1600,
-    height: 900,
-    primaryHex: '#701a75',
-    secondaryHex: '#334155',
-    accentHex: '#e2e8f0',
+    filename: 'de-hamburg-terminal.jpg',
+    mimeType: 'image/jpeg',
     focalX: 50,
-    focalY: 55,
-    variant: 'fleet',
+    focalY: 48,
     en: {
-      alt: 'Deep-sea vessel approaching Port of Hamburg container terminal',
+      alt: 'Blue and red gantry cranes at Container Terminal Altenwerder in Hamburg',
       caption: 'Northern European hub for intermodal rail and feeder connections.',
+    },
+  },
+  {
+    key: 'serviceEurope',
+    tenantSlug: 'global',
+    filename: 'service-europe-express.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 50,
+    en: {
+      alt: 'ONE Inspiration container ship berthed beneath white gantry cranes',
+      caption: 'Direct weekly express sailings on the Far East – Europe corridor.',
+    },
+  },
+  {
+    key: 'serviceTranspacific',
+    tenantSlug: 'global',
+    filename: 'service-transpacific.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 50,
+    en: {
+      alt: 'Aerial view of deep-water container terminal berths and intermodal rail yards',
+      caption: 'High-capacity hub infrastructure supporting Trans-Pacific trade lanes.',
+    },
+  },
+  {
+    key: 'serviceMiddleEast',
+    tenantSlug: 'global',
+    filename: 'service-middle-east.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 52,
+    en: {
+      alt: 'Row of maritime container gantry cranes silhouetted against twilight sky',
+      caption: '24/7 port crane operations linking Asia and Middle East Gulf gateways.',
+    },
+  },
+  {
+    key: 'greenShipping',
+    tenantSlug: 'global',
+    filename: 'news-green-shipping.jpg',
+    mimeType: 'image/jpeg',
+    focalX: 50,
+    focalY: 48,
+    en: {
+      alt: 'Modern ONE Inspiration ultra-large container vessel docked under cranes',
+      caption: 'Fleet modernization supporting dual-fuel and shore-power readiness.',
     },
   },
 ];
@@ -923,6 +883,9 @@ function buildPageSeeds(mediaIds: Record<string, number>): readonly PageSeedSpec
   const jpPortId = mediaIds.jpPort;
   const sgPortId = mediaIds.sgPort;
   const deTerminalId = mediaIds.deTerminal;
+  const serviceEuropeId = mediaIds.serviceEurope;
+  const serviceTranspacificId = mediaIds.serviceTranspacific;
+  const serviceMiddleEastId = mediaIds.serviceMiddleEast;
 
   return [
     {
@@ -966,18 +929,21 @@ function buildPageSeeds(mediaIds: Record<string, number>): readonly PageSeedSpec
                 title: 'Far East – Europe Express',
                 description: 'Weekly sailings linking Singapore, Rotterdam, and Hamburg.',
                 href: '/en/services',
+                media: serviceEuropeId,
               },
               {
                 code: 'EC1',
                 title: 'Trans-Pacific East Coast',
                 description: 'Direct Asia–US East Coast connections via Panama Canal.',
                 href: '/en/services',
+                media: serviceTranspacificId,
               },
               {
                 code: 'AG1',
                 title: 'Asia – Middle East Gulf',
                 description: 'Dedicated feeder and mainline loop calling Jebel Ali.',
                 href: '/en/services',
+                media: serviceMiddleEastId,
               },
             ],
           },
@@ -1778,7 +1744,7 @@ const NEWS_SEEDS: readonly NewsSeedSpec[] = [
     reviewStatus: 'approved',
     reviewedByEmail: 'global-reviewer@one-poc.example',
     publishedAt: '2026-12-18T08:00:00.000Z',
-    featuredImageKey: 'globalHero',
+    featuredImageKey: 'greenShipping',
     en: {
       title: 'Dual-Fuel Methanol Fleet Expansion Enters Sea Trials',
       summary:
@@ -1811,6 +1777,7 @@ const NEWS_SEEDS: readonly NewsSeedSpec[] = [
     reviewStatus: 'approved',
     reviewedByEmail: 'global-reviewer@one-poc.example',
     publishedAt: '2026-12-16T09:00:00.000Z',
+    featuredImageKey: 'serviceEurope',
     en: {
       title: 'FP2 Far East–Europe Service Reliability Update',
       summary:
@@ -1836,6 +1803,7 @@ const NEWS_SEEDS: readonly NewsSeedSpec[] = [
     reviewStatus: 'approved',
     reviewedByEmail: 'global-admin@one-poc.example',
     publishedAt: '2026-12-12T07:30:00.000Z',
+    featuredImageKey: 'serviceTranspacific',
     en: {
       title: 'Global Digital Portal Consolidation Milestones Announced',
       summary:
@@ -1964,6 +1932,7 @@ const NEWS_SEEDS: readonly NewsSeedSpec[] = [
     reviewStatus: 'approved',
     reviewedByEmail: 'global-admin@one-poc.example',
     publishedAt: '2026-12-13T14:00:00.000Z',
+    featuredImageKey: 'serviceMiddleEast',
     en: {
       title: 'Long Beach On-Dock Rail Transit Improvements',
       summary: 'Daily IPI block trains shorten transit to Chicago and Memphis.',
@@ -2128,6 +2097,7 @@ async function ensureSampleMedia(
     });
 
     const stem = spec.filename.replace(/\.[^.]+$/, '');
+    const refreshMedia = process.env.SEED_REFRESH_MEDIA === '1';
     const existingDoc =
       exactMatch.docs[0] ??
       (
@@ -2145,14 +2115,64 @@ async function ensureSampleMedia(
             ],
           },
         })
-      ).docs[0];
+      ).docs[0] ??
+      (refreshMedia
+        ? (
+            await payload.find({
+              collection: 'media',
+              limit: 1,
+              depth: 0,
+              locale: 'en',
+              overrideAccess: true,
+              where: {
+                and: [{ tenant: { equals: tenantId } }, { filename: { contains: stem } }],
+              },
+            })
+          ).docs[0]
+        : undefined);
     if (existingDoc) {
+      if (refreshMedia) {
+        const assetBuffer = await loadSeedAssetBuffer(spec.filename);
+        await payload.update({
+          collection: 'media',
+          id: existingDoc.id,
+          locale: 'en',
+          overrideAccess: true,
+          context: SEED_CONTEXT,
+          data: {
+            alt: spec.en.alt,
+            ...(spec.en.caption ? { caption: spec.en.caption } : {}),
+            focalX: spec.focalX,
+            focalY: spec.focalY,
+          },
+          file: {
+            data: assetBuffer,
+            mimetype: spec.mimeType,
+            name: spec.filename,
+            size: assetBuffer.length,
+          },
+        });
+        for (const locale of ['vi', 'ja'] as const satisfies readonly SupportedLocale[]) {
+          const localized = spec[locale];
+          if (!localized) {
+            continue;
+          }
+          await payload.update({
+            collection: 'media',
+            id: existingDoc.id,
+            locale,
+            overrideAccess: true,
+            context: SEED_CONTEXT,
+            data: localized,
+          });
+        }
+      }
       mediaIdsByKey[spec.key] = existingDoc.id;
       existing += 1;
       continue;
     }
 
-    const pngBuffer = await createSampleBannerPng(spec);
+    const assetBuffer = await loadSeedAssetBuffer(spec.filename);
     const createdDoc = await payload.create({
       collection: 'media',
       locale: 'en',
@@ -2166,10 +2186,10 @@ async function ensureSampleMedia(
         focalY: spec.focalY,
       },
       file: {
-        data: pngBuffer,
-        mimetype: 'image/png',
+        data: assetBuffer,
+        mimetype: spec.mimeType,
         name: spec.filename,
-        size: pngBuffer.length,
+        size: assetBuffer.length,
       },
     });
 
@@ -2378,12 +2398,29 @@ async function ensurePages(
       },
     });
 
+    const isPublished = spec.reviewStatus === 'approved';
+    const refreshMedia = process.env.SEED_REFRESH_MEDIA === '1';
     if (found.docs.length > 0) {
+      const existingPage = found.docs[0];
+      if (refreshMedia && existingPage && spec.en.layout) {
+        await payload.update({
+          collection: 'pages',
+          id: existingPage.id,
+          locale: 'en',
+          draft: !isPublished,
+          overrideAccess: true,
+          context: SEED_CONTEXT,
+          data: {
+            layout: spec.en.layout,
+            _status: isPublished ? 'published' : 'draft',
+            published: isPublished,
+          },
+        });
+      }
       existing += 1;
       continue;
     }
 
-    const isPublished = spec.reviewStatus === 'approved';
     const reviewedBy = spec.reviewedByEmail ? userIdsByEmail[spec.reviewedByEmail] : undefined;
     const reviewedAt =
       spec.reviewStatus === 'approved' || spec.reviewStatus === 'changes_requested'
@@ -2462,13 +2499,30 @@ async function ensureNews(
       },
     });
 
+    const isPublished = spec.reviewStatus === 'approved';
+    const featuredImage = spec.featuredImageKey ? mediaIdsByKey[spec.featuredImageKey] : undefined;
+    const refreshMedia = process.env.SEED_REFRESH_MEDIA === '1';
     if (found.docs.length > 0) {
+      const existingArticle = found.docs[0];
+      if (refreshMedia && existingArticle && featuredImage !== undefined) {
+        await payload.update({
+          collection: 'news',
+          id: existingArticle.id,
+          locale: 'en',
+          draft: !isPublished,
+          overrideAccess: true,
+          context: SEED_CONTEXT,
+          data: {
+            featuredImage,
+            _status: isPublished ? 'published' : 'draft',
+            published: isPublished,
+          },
+        });
+      }
       existing += 1;
       continue;
     }
 
-    const isPublished = spec.reviewStatus === 'approved';
-    const featuredImage = spec.featuredImageKey ? mediaIdsByKey[spec.featuredImageKey] : undefined;
     const reviewedBy = spec.reviewedByEmail ? userIdsByEmail[spec.reviewedByEmail] : undefined;
     const reviewedAt =
       spec.reviewStatus === 'approved' || spec.reviewStatus === 'changes_requested'

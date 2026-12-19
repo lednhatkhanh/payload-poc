@@ -6,3 +6,41 @@
 @utility focal-point-object {
   object-position: var(--focal-x, 50%) var(--focal-y, 50%);
 }
+
+@utility hero-scrim {
+  background: linear-gradient(
+    102deg,
+    rgb(11 25 44 / 0.9) 0%,
+    rgb(11 25 44 / 0.72) 48%,
+    rgb(11 25 44 / 0.28) 100%
+  );
+}
+
+@utility hero-scrim-bottom {
+  background: linear-gradient(
+    to top,
+    rgb(11 25 44 / 0.88) 0%,
+    rgb(11 25 44 / 0.36) 58%,
+    transparent 100%
+  );
+}
+
+@utility card-elevated {
+  box-shadow:
+    0 1px 2px rgb(11 25 44 / 0.04),
+    0 6px 20px -4px rgb(11 25 44 / 0.07);
+}
+
+@utility card-elevated-hover {
+  box-shadow:
+    0 4px 10px rgb(11 25 44 / 0.06),
+    0 16px 36px -12px rgb(11 25 44 / 0.16);
+}
+
+@utility hero-min-h {
+  min-height: 30rem;
+}
+
+@utility hero-compact-min-h {
+  min-height: 22rem;
+}

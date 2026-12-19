@@ -1,5 +1,10 @@
-export { AppLink, type AppLinkProps } from './AppLink.tsx';
-export { BrandButton, type BrandButtonProps } from './BrandButton.tsx';
+export { AppLink, type AppLinkProps, type AppLinkVariant } from './AppLink.tsx';
+export {
+  BrandButton,
+  type BrandButtonProps,
+  type BrandButtonSize,
+  type BrandButtonVariant,
+} from './BrandButton.tsx';
 export { cn } from './cn.ts';
 export {
   AccessibleForm,
@@ -16,6 +21,31 @@ export {
   FormTextField,
   type FormTextFieldProps,
 } from './FormControls.tsx';
+export {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconArrowRight,
+  IconBuilding,
+  IconCalendar,
+  IconCheckCircle,
+  IconChevronDown,
+  IconClock,
+  IconCompass,
+  IconContainer,
+  IconFileText,
+  IconGlobe,
+  IconInfo,
+  IconMail,
+  IconMapPin,
+  IconNewspaper,
+  IconPhone,
+  type IconProps,
+  IconReceipt,
+  IconSearch,
+  IconShield,
+  IconShip,
+  type IconTone,
+} from './Icons.tsx';
 export { LocaleProvider, type LocaleProviderProps } from './LocaleProvider.tsx';
 export {
   type MediaAsset,

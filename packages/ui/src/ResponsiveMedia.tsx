@@ -28,7 +28,14 @@ export type MediaAsset = {
   width?: number | null;
 };
 
-export type MediaVariant = 'plain' | 'logo' | 'card' | 'hero' | 'hero-brand';
+export type MediaVariant =
+  | 'plain'
+  | 'logo'
+  | 'card'
+  | 'card-zoom'
+  | 'hero'
+  | 'hero-brand'
+  | 'hero-bleed';
 
 export type ResponsiveMediaProps = {
   className?: string;
@@ -44,10 +51,12 @@ export type ResponsiveMediaProps = {
 
 const VARIANT_CLASSES: Record<MediaVariant, string> = {
   plain: '',
-  logo: 'rounded-md',
-  card: 'rounded-md border border-border',
-  hero: 'rounded-lg border border-border',
-  'hero-brand': 'rounded-lg border border-brand-tint-border',
+  logo: 'rounded-lg',
+  card: 'rounded-xl border border-border',
+  'card-zoom': 'h-full w-full transition-transform duration-500 group-hover:scale-105',
+  hero: 'rounded-2xl border border-border',
+  'hero-brand': 'rounded-2xl border border-border-on-dark',
+  'hero-bleed': 'h-full w-full rounded-none border-0',
 };
 
 function clampPercent(value: number | null | undefined): number {

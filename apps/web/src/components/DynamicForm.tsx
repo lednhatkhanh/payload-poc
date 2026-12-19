@@ -10,6 +10,8 @@ import {
   FormRadioGroupField,
   FormSelectField,
   FormTextField,
+  IconAlertTriangle,
+  IconCheckCircle,
 } from '@repo/ui';
 import type React from 'react';
 import { useState } from 'react';
@@ -260,27 +262,33 @@ export function DynamicForm({ form, locale, onSubmit }: DynamicFormProps): React
 
   if (isSubmitted) {
     return (
-      <section aria-live="polite" className="rounded-xl border border-border bg-surface p-6">
-        <h3 className="text-lg font-semibold text-ink">{form.title}</h3>
-        <div className="mt-4 rounded-lg border border-border bg-success-tint p-4 text-sm text-success">
-          {confirmationParagraphs.length > 0 ? (
-            confirmationParagraphs.map((paragraph, index) => (
-              <p key={`${form.id}-confirm-${index}`} className={index > 0 ? 'mt-2' : undefined}>
-                {paragraph}
-              </p>
-            ))
-          ) : (
-            <p>{messages.defaultConfirmation}</p>
-          )}
-          {form.confirmationType === 'redirect' && form.redirect?.url ? (
-            <div className="mt-3">
-              <AppLink href={form.redirect.url} variant="inline">
-                {form.redirect.url}
-              </AppLink>
-            </div>
-          ) : null}
+      <section
+        aria-live="polite"
+        className="overflow-hidden rounded-2xl border border-t-4 border-border border-t-success bg-surface p-6 card-elevated lg:p-8"
+      >
+        <h3 className="font-display text-xl font-bold tracking-tight text-ink">{form.title}</h3>
+        <div className="mt-5 flex items-start gap-3 rounded-xl border border-success-border bg-success-tint p-4 text-sm font-medium text-success">
+          <IconCheckCircle className="mt-0.5 h-5 w-5" />
+          <div>
+            {confirmationParagraphs.length > 0 ? (
+              confirmationParagraphs.map((paragraph, index) => (
+                <p key={`${form.id}-confirm-${index}`} className={index > 0 ? 'mt-2' : undefined}>
+                  {paragraph}
+                </p>
+              ))
+            ) : (
+              <p>{messages.defaultConfirmation}</p>
+            )}
+            {form.confirmationType === 'redirect' && form.redirect?.url ? (
+              <div className="mt-3">
+                <AppLink href={form.redirect.url} variant="inline">
+                  {form.redirect.url}
+                </AppLink>
+              </div>
+            ) : null}
+          </div>
         </div>
-        <div className="mt-4">
+        <div className="mt-5">
           <BrandButton variant="secondary" type="button" onPress={handleReset}>
             {messages.resetButton}
           </BrandButton>
@@ -290,19 +298,20 @@ export function DynamicForm({ form, locale, onSubmit }: DynamicFormProps): React
   }
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-6">
-      <h3 className="text-lg font-semibold text-ink">{form.title}</h3>
+    <section className="overflow-hidden rounded-2xl border border-t-4 border-border border-t-brand bg-surface p-6 card-elevated lg:p-8">
+      <h3 className="font-display text-xl font-bold tracking-tight text-ink">{form.title}</h3>
 
       {hasValidationBanner || submitError ? (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-border bg-danger-tint px-4 py-3 text-sm font-medium text-danger"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-danger-border bg-danger-tint px-4 py-3 text-sm font-medium text-danger"
         >
-          {submitError ?? messages.validationSummary}
+          <IconAlertTriangle className="mt-0.5 h-4 w-4" />
+          <span>{submitError ?? messages.validationSummary}</span>
         </div>
       ) : null}
 
-      <div className="mt-5">
+      <div className="mt-6">
         <AccessibleForm
           validationBehavior="aria"
           validationErrors={validationErrors}
@@ -321,7 +330,7 @@ export function DynamicForm({ form, locale, onSubmit }: DynamicFormProps): React
               return (
                 <div
                   key={key}
-                  className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted"
+                  className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted"
                 >
                   {paragraphs.map((paragraph, pIndex) => (
                     <p key={`${key}-p-${pIndex}`} className={pIndex > 0 ? 'mt-2' : undefined}>
@@ -439,7 +448,7 @@ export function DynamicForm({ form, locale, onSubmit }: DynamicFormProps): React
           })}
 
           <div className="pt-2">
-            <BrandButton type="submit" variant="primary" isDisabled={isSubmitting}>
+            <BrandButton size="lg" type="submit" variant="primary" isDisabled={isSubmitting}>
               {isSubmitting ? messages.submitting : submitLabel}
             </BrandButton>
           </div>

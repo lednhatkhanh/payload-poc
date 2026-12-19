@@ -362,6 +362,8 @@ describe('CMS revalidation hook integration with Payload lifecycle', () => {
         title: 'Unpublished Draft Page',
         slug: `draft-page-${runId}`,
         tenant: vnTenantId,
+        reviewStatus: 'draft',
+        _status: 'draft',
         published: false,
       },
     });
@@ -386,7 +388,7 @@ describe('CMS revalidation hook integration with Payload lifecycle', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     createdPageIds.pop();
 
-    // Publishing (create with published: true) dispatches signed webhook
+    // Publishing (create with _status: 'published') dispatches signed webhook
     const publishedPage = await payload.create({
       collection: 'pages',
       overrideAccess: true,
@@ -394,6 +396,8 @@ describe('CMS revalidation hook integration with Payload lifecycle', () => {
         title: 'Published Tariffs',
         slug: `tariffs-${runId}`,
         tenant: vnTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -469,6 +473,8 @@ describe('CMS revalidation hook integration with Payload lifecycle', () => {
         slug: `draft-news-${runId}`,
         category: 'advisory',
         tenant: vnTenantId,
+        reviewStatus: 'draft',
+        _status: 'draft',
         published: false,
       },
     });
@@ -483,6 +489,8 @@ describe('CMS revalidation hook integration with Payload lifecycle', () => {
         slug: `live-news-${runId}`,
         category: 'local-notice',
         tenant: vnTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
         publishedAt: '2026-12-19T00:00:00.000Z',
       },

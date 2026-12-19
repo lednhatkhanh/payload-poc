@@ -248,6 +248,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         title: `Global Corporate Overview ${runId}`,
         slug: `overview-${runId}`,
         tenant: globalTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -261,6 +263,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         title: `Vietnam Port Guide ${runId}`,
         slug: `port-guide-${runId}`,
         tenant: vnTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -274,6 +278,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         title: `Vietnam Draft Tariff ${runId}`,
         slug: `draft-tariff-${runId}`,
         tenant: vnTenantId,
+        reviewStatus: 'draft',
+        _status: 'draft',
         published: false,
       },
     });
@@ -287,6 +293,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         title: `Japan Terminal Notice ${runId}`,
         slug: `terminal-notice-${runId}`,
         tenant: jpTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -300,6 +308,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         title: `Japan Internal Draft ${runId}`,
         slug: `internal-draft-${runId}`,
         tenant: jpTenantId,
+        reviewStatus: 'draft',
+        _status: 'draft',
         published: false,
       },
     });
@@ -315,6 +325,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         slug: `global-news-${runId}`,
         category: 'sustainability',
         tenant: globalTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -329,6 +341,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         slug: `vn-advisory-${runId}`,
         category: 'advisory',
         tenant: vnTenantId,
+        reviewStatus: 'approved',
+        _status: 'published',
         published: true,
       },
     });
@@ -343,6 +357,8 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
         slug: `jp-customs-${runId}`,
         category: 'local-notice',
         tenant: jpTenantId,
+        reviewStatus: 'draft',
+        _status: 'draft',
         published: false,
       },
     });
@@ -566,6 +582,7 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
             title: `Vietnam MCP Draft ${runId}`,
             slug: `vn-mcp-draft-${runId}`,
             tenant: vnTenantId,
+            reviewStatus: 'draft',
             published: false,
           },
         },
@@ -600,6 +617,7 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
             slug: `vn-mcp-news-${runId}`,
             category: 'advisory',
             tenant: vnTenantId,
+            reviewStatus: 'draft',
             published: false,
           },
         },
@@ -624,6 +642,7 @@ describe('Tenant-scoped Payload MCP server (/api/mcp)', () => {
             title: `Unauthorized JP Page ${runId}`,
             slug: `unauth-jp-${runId}`,
             tenant: jpTenantId,
+            reviewStatus: 'draft',
             published: false,
           },
         },

@@ -1,6 +1,7 @@
 # Stakeholder Demo Guide & Enterprise Pitch Kit
 
 > **Target:** Executive & technical stakeholder walkthrough demonstrating the consolidated self-hosted Payload CMS shipping portal POC (inspired by [ONE Line](https://www.one-line.com/en)) and framing the decision for **Payload Enterprise**.  
+> **Companion Artifacts:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [Pre-Demo Self-Testing Checklist](./pre-demo-testing-checklist.md)  
 > **Primary Sources:** All architectural claims, limits, and licensing facts in this guide are grounded in [docs/research/payload-cms-poc-architecture.md](./research/payload-cms-poc-architecture.md) and its linked official documentation.
 
 ---
@@ -83,7 +84,7 @@ Running `pnpm --filter cms seed` twice back-to-back produces **zero duplicates**
 
 ## 3. End-to-End Live Demo Walkthrough (10 Capabilities)
 
-Open **Payload Admin** at `http://localhost:3001/admin` and the **Public Storefront** at `http://localhost:3000/en`.
+Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallback: `http://localhost:3001/admin`) and the **Public Storefront** at `https://web.136.81.119.34.nip.io/en` (local fallback: `http://localhost:3000/en`).
 
 ### Step 1: Global Admin vs. Country Admin/Editor Isolation
 1. Log into `http://localhost:3001/admin` as **`global-admin@one-poc.example`**.
@@ -100,13 +101,15 @@ Open **Payload Admin** at `http://localhost:3001/admin` and the **Public Storefr
 ### Step 3: Multilingual Switching (`en` / `vi` / `ja`) with Graceful English Fallback
 1. Visit **`http://localhost:3000/en`**, **`http://localhost:3000/vi`**, and **`http://localhost:3000/ja`**.
    - Note language (`ja`, ISO 639-1 / BCP 47) is kept strictly orthogonal from country tenant slug (`jp`, ISO 3166-1), e.g., `/ja/local-information/jp`.
+   - Show that primary header navigation links (deduplicated across CMS & core routes) and modular block links preserve the active locale (`/ja/services`, `/vi/services`).
 2. Visit **`http://localhost:3000/ja/services`**: the page title renders in Japanese (`グローバル定期船サービス`), while the intentionally untranslated `summary` and body gracefully fall back to English (`en`).
 3. Visit **`http://localhost:3000/vi/newsroom`**: the FP2 service update title renders in Vietnamese while its intentionally untranslated `summary` falls back to English.
 
-### Step 4: Modular Shipping Blocks & 6-Tab Local Information Portals
-1. Open the Global corporate pages—**`http://localhost:3000/en`**, **`http://localhost:3000/en/services`**, and **`http://localhost:3000/en/sustainability`**—to inspect `hero`, `serviceGrid`, `advisoryBanner`, `schedulesCutoffs`, and `richContent`.
-2. Open the Country portals—**`http://localhost:3000/en/local-information/vn`** and **`http://localhost:3000/en/local-information/jp`**—to walk through the **6-tab Country Portal** (`Overview`, `Import`, `Export`, `Local Charges`, `Local Solutions`, `Resources`), combined **Local + Global news** scope filters, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and embedded Lexical blocks inside rich text content.
-3. Together these cover all 7 reusable shipping blocks (`hero`, `serviceGrid`, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, `richContent`). Show how editing a block in Payload Admin preserves schema consistency across every country portal without Drupal YAML drift.
+### Step 4: Interactive Quick Operations, Modular Shipping Blocks & 6-Tab Local Information Portals
+1. On the homepage (**`http://localhost:3000/en`**), demo the interactive **Quick Operations** bar (`Track` displays a dismissible sample shipment status card; `Schedules` routes to `/services`; `Quote`/`Book` route to `/contact-us/contact-our-sales-team`) and the **Track Cargo** header button.
+2. Open the Global corporate pages—**`http://localhost:3000/en`**, **`http://localhost:3000/en/services`**, and **`http://localhost:3000/en/sustainability`**—to inspect `hero`, `serviceGrid`, `advisoryBanner`, `schedulesCutoffs`, and `richContent`.
+3. Open the Country portals—**`http://localhost:3000/en/local-information/vn`** and **`http://localhost:3000/en/local-information/jp`**—to walk through the **6-tab Country Portal** (`Overview`, `Import`, `Export`, `Local Charges`, `Local Solutions`, `Resources`), combined **Local + Global news** scope filters, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and embedded Lexical blocks inside rich text content.
+4. Together these cover all 7 reusable shipping blocks (`hero`, `serviceGrid`, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, `richContent`). Show how editing a block in Payload Admin preserves schema consistency across every country portal without Drupal YAML drift.
 
 ### Step 5: Tenant-Scoped Localized Forms, Contact Us Hub & Server-Stamped Submission Integrity
 1. View the **8 seeded forms**:

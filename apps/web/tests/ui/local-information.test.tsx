@@ -1,6 +1,6 @@
-import type { Form, Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, News, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { LocaleProvider } from '@repo/ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CountryPortalView } from '../../src/components/CountryPortalView.tsx';
 import { LocalInformationDirectory } from '../../src/components/LocalInformationDirectory.tsx';
@@ -24,7 +24,24 @@ function makeTenant(overrides: Partial<Tenant>): Tenant {
   };
 }
 
-describe('Local Information 7-region directory & Country Portal UI boundaries', () => {
+function makeNews(overrides: Partial<News>): News {
+  return {
+    id: 1,
+    tenant: 1,
+    title: 'Sample News',
+    slug: 'sample-news',
+    category: 'advisory',
+    reviewStatus: 'approved',
+    published: true,
+    publishedAt: '2026-12-18T09:00:00.000Z',
+    summary: 'Sample summary text.',
+    createdAt: '2026-12-18T00:00:00.000Z',
+    updatedAt: '2026-12-18T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+describe('Local Information 7-region directory & 6-tab Country Portal UI boundaries', () => {
   it('renders all 7 shipping regions and links each country card to /[locale]/local-information/[country]', () => {
     const tenants: Tenant[] = [
       makeTenant({ id: 1, name: 'Global Corporate', slug: 'global', isGlobal: true }),
@@ -97,24 +114,24 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
     expect(vietnamLink).toHaveAttribute('href', '/ja/local-information/vn');
   });
 
-  it('renders a country portal shell with localized settings, navigation, and local portal modules', () => {
+  it('renders all 6 ONE local portal tabs, local + global news filtering, sub-toggles, CMS blocks, and forms', () => {
     const country = makeTenant({
       id: 3,
-      name: 'Japan',
-      slug: 'jp',
-      countryCode: 'JP',
-      region: 'asia',
-      enabledLocales: ['en', 'ja'],
+      name: 'United States',
+      slug: 'us',
+      countryCode: 'US',
+      region: 'north-america',
+      enabledLocales: ['en'],
     });
 
     const siteSettings: SiteSetting = {
       id: 10,
       tenant: 3,
-      siteTitle: 'ONE ジャパン ローカルポータル',
-      tagline: '東京・横浜・大阪・神戸 拠点案内',
-      supportEmail: 'jp.cs@one-poc.example',
-      supportPhone: '+81 3 5000 0000',
-      officeHours: 'Mon–Fri 09:00–17:30 JST',
+      siteTitle: 'ONE United States Local Portal',
+      tagline: 'Long Beach, Savannah, New York & Intermodal Rail',
+      supportEmail: 'us.cs@one-poc.example',
+      supportPhone: '+1 800 555 0199',
+      officeHours: 'Mon–Fri 08:00–17:00 EST',
       createdAt: '2026-12-18T00:00:00.000Z',
       updatedAt: '2026-12-18T00:00:00.000Z',
     };
@@ -122,7 +139,7 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
     const navigation: Navigation = {
       id: 20,
       tenant: 3,
-      items: [{ id: 'n1', label: '本船スケジュール', href: '/ja/local-information/jp#schedules' }],
+      items: [{ id: 'n1', label: 'US Advisories', href: '/en/newsroom' }],
       createdAt: '2026-12-18T00:00:00.000Z',
       updatedAt: '2026-12-18T00:00:00.000Z',
     };
@@ -131,31 +148,99 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
       {
         id: 30,
         tenant: 3,
-        title: 'ONE ジャパン 輸送ポータル',
+        title: 'ONE United States Shipping Portal',
         slug: 'home',
-        summary: '日本各港の本船スケジュール、カットオフ、ローカルチャージのご案内。',
+        summary: 'Schedules, cut-offs, local charges, and contacts across US gateways.',
         reviewStatus: 'approved',
         published: true,
+        layout: [
+          {
+            id: 'off1',
+            blockType: 'localOffices',
+            heading: 'US Regional Offices',
+            offices: [
+              {
+                id: 'o1',
+                officeName: 'North America Customer Center',
+                city: 'Richmond, VA',
+                address: '8730 Stony Point Parkway, Richmond, VA',
+                phone: '+1 800 555 0199',
+                email: 'us.cs@one-poc.example',
+              },
+            ],
+          },
+          {
+            id: 'sch1',
+            blockType: 'schedulesCutoffs',
+            heading: 'US Export Cut-offs',
+            effectiveDate: '2026-12-20',
+            schedules: [
+              {
+                id: 's1',
+                serviceLane: 'EC1',
+                vesselName: 'ONE Competence',
+                terminal: 'Port of Savannah',
+                cyCutoff: '2026-12-23 16:00',
+              },
+            ],
+          },
+          {
+            id: 'tar1',
+            blockType: 'localChargesTariffs',
+            heading: 'United States Local Charges',
+            currency: 'USD',
+            charges: [
+              {
+                id: 'c1',
+                chargeCode: 'THC',
+                description: 'Terminal Handling Charge',
+                amount: '510',
+              },
+            ],
+          },
+        ],
         createdAt: '2026-12-18T00:00:00.000Z',
         updatedAt: '2026-12-18T00:00:00.000Z',
       },
+    ];
+
+    const localNews = [
+      makeNews({
+        id: 101,
+        tenant: 3,
+        title: 'Long Beach Rail Ramp Update',
+        slug: 'us-long-beach-rail',
+        category: 'service-update',
+        publishedAt: '2026-12-18T10:00:00.000Z',
+      }),
+    ];
+
+    const globalNews = [
+      makeNews({
+        id: 201,
+        tenant: 1,
+        title: 'Global Methanol Fleet Expansion',
+        slug: 'global-methanol-fleet',
+        category: 'sustainability',
+        publishedAt: '2026-12-17T10:00:00.000Z',
+      }),
     ];
 
     const forms: Form[] = [
       {
         id: 50,
         tenant: 3,
-        title: '日本ローカルB/L訂正フォーム',
-        slug: 'jp-bl-amendment',
+        title: 'United States B/L Amendment Request',
+        slug: 'us-bl-amendment',
         published: true,
-        submitButtonLabel: '送信する',
+        submitButtonLabel: 'Submit Amendment Request',
         confirmationType: 'message',
         fields: [
           {
-            id: 'jf1',
+            id: 'usf1',
             blockType: 'text',
             name: 'blNumber',
-            label: 'B/L番号',
+            label: 'B/L Number',
             required: true,
           },
         ],
@@ -165,38 +250,115 @@ describe('Local Information 7-region directory & Country Portal UI boundaries', 
     ];
 
     render(
-      <LocaleProvider locale="ja">
+      <LocaleProvider locale="en">
         <CountryPortalView
-          locale="ja"
           country={country}
-          siteSettings={siteSettings}
-          navigation={navigation}
-          pages={pages}
           forms={forms}
+          globalNews={globalNews}
+          locale="en"
+          navigation={navigation}
+          news={localNews}
+          pages={pages}
+          siteSettings={siteSettings}
         />
       </LocaleProvider>,
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'ONE ジャパン ローカルポータル' }),
+      screen.getByRole('heading', { level: 1, name: 'ONE United States Local Portal' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('jp.cs@one-poc.example')).toBeInTheDocument();
+    expect(screen.getAllByText('us.cs@one-poc.example').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('link', { name: 'All Regions & Countries' })).toHaveAttribute(
       'href',
-      '/ja/local-information',
+      '/en/local-information',
     );
-    expect(screen.getByRole('link', { name: '本船スケジュール' })).toHaveAttribute(
-      'href',
-      '/ja/local-information/jp#schedules',
-    );
-    expect(screen.getByText('Local Offices & Contacts')).toBeInTheDocument();
-    expect(screen.getByText('Schedules & Cut-offs')).toBeInTheDocument();
-    expect(screen.getByText('Local Charges & Tariffs')).toBeInTheDocument();
-    expect(screen.getByText('ONE ジャパン 輸送ポータル')).toBeInTheDocument();
+
+    // Verify all 6 tabs in exact ONE order
+    const tabList = screen.getByRole('tablist', { name: 'United States local portal sections' });
+    const tabs = within(tabList).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Import',
+      'Export',
+      'Local Charges',
+      'Local Solutions',
+      'Resources',
+    ]);
+
+    // Overview displays BOTH local and global news with proper links and filter pills
+    const newsSection = screen.getByRole('region', {
+      name: 'United States local news and global news',
+    });
     expect(
-      screen.getByRole('heading', { level: 3, name: '日本ローカルB/L訂正フォーム' }),
+      within(newsSection).getByRole('link', { name: 'Long Beach Rail Ramp Update' }),
+    ).toHaveAttribute('href', '/en/local-information/us/news/us-long-beach-rail');
+    expect(
+      within(newsSection).getByRole('link', { name: 'Global Methanol Fleet Expansion' }),
+    ).toHaveAttribute('href', '/en/newsroom/global/global-methanol-fleet');
+
+    // Filter to Global only
+    fireEvent.click(within(newsSection).getByRole('button', { name: 'Global (1)' }));
+    expect(
+      within(newsSection).queryByRole('link', { name: 'Long Beach Rail Ramp Update' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(newsSection).getByRole('link', { name: 'Global Methanol Fleet Expansion' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /B\/L番号/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '送信する' })).toBeInTheDocument();
+
+    // Filter to Local only
+    fireEvent.click(within(newsSection).getByRole('button', { name: 'United States Local (1)' }));
+    expect(
+      within(newsSection).getByRole('link', { name: 'Long Beach Rail Ramp Update' }),
+    ).toBeInTheDocument();
+    expect(
+      within(newsSection).queryByRole('link', { name: 'Global Methanol Fleet Expansion' }),
+    ).not.toBeInTheDocument();
+
+    // Overview Local Contacts segmented toggle
+    expect(screen.getByText('North America Customer Center')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Department Contacts' }));
+    expect(screen.getByRole('button', { name: /Customer Service Contacts/i })).toBeInTheDocument();
+
+    // Switch to Import tab
+    fireEvent.click(within(tabList).getByRole('tab', { name: 'Import' }));
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Import — Procedures/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('table', { name: 'United States import contacts' }),
+    ).toBeInTheDocument();
+
+    // Switch to Export tab + sub-toggle
+    fireEvent.click(within(tabList).getByRole('tab', { name: 'Export' }));
+    expect(screen.getByRole('table', { name: 'US Export Cut-offs' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Procedures & Local Rules' }));
+    expect(
+      screen.getByRole('button', { name: /Contacts and Resources — Export/i }),
+    ).toBeInTheDocument();
+
+    // Switch to Local Charges tab + sub-toggle
+    fireEvent.click(within(tabList).getByRole('tab', { name: 'Local Charges' }));
+    expect(screen.getByRole('table', { name: 'United States Local Charges' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Demurrage & Detention' }));
+    expect(screen.getByRole('button', { name: /Demurrage Terminal Guide/i })).toBeInTheDocument();
+
+    // Switch to Local Solutions tab + sub-toggle
+    fireEvent.click(within(tabList).getByRole('tab', { name: 'Local Solutions' }));
+    expect(
+      screen.getByRole('button', { name: /United States Domestic & Intermodal Program/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Local Digital Services' }));
+    expect(screen.getByText('Electronic Bill of Lading (eB/L)')).toBeInTheDocument();
+
+    // Switch to Resources tab + verify DynamicForm & sub-toggles
+    fireEvent.click(within(tabList).getByRole('tab', { name: 'Resources' }));
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'United States B/L Amendment Request' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /B\/L Number/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Guides & Manuals' }));
+    expect(screen.getByText('Last Free Day (LFD) User Guide')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Useful Files & Links' }));
+    expect(screen.getByText('Documentation Agreement')).toBeInTheDocument();
   });
 });

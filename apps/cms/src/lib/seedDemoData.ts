@@ -555,6 +555,12 @@ const NAVIGATION_SEEDS: readonly NavigationSeed[] = [
         jaLabel: '各国ローカル情報',
       },
       {
+        href: '/en/contact-us',
+        enLabel: 'Contact Us',
+        viLabel: 'Liên hệ',
+        jaLabel: 'お問い合わせ',
+      },
+      {
         href: '/en/sustainability',
         enLabel: 'Sustainability',
         viLabel: 'Phát triển bền vững',
@@ -602,6 +608,12 @@ const NAVIGATION_SEEDS: readonly NavigationSeed[] = [
         enLabel: 'All Countries',
         viLabel: 'Tất cả quốc gia',
         jaLabel: '全拠点一覧',
+      },
+      {
+        href: '/en/contact-us',
+        enLabel: 'Contact Us',
+        viLabel: 'Liên hệ',
+        jaLabel: 'お問い合わせ',
       },
       {
         href: '/en',
@@ -679,10 +691,20 @@ type NewsSeedSpec = {
   };
 };
 
+type LocalizedFormOptionSeed = {
+  value: string;
+  enLabel: string;
+  viLabel?: string;
+  jaLabel?: string;
+};
+
 type LocalizedFormFieldSeed = {
-  blockType: 'text' | 'email' | 'textarea';
+  blockType: 'text' | 'email' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'number';
   name: string;
   required: boolean;
+  width?: number;
+  placeholder?: string;
+  options?: LocalizedFormOptionSeed[];
   enLabel: string;
   viLabel?: string;
   jaLabel?: string;
@@ -872,6 +894,288 @@ const FORM_SEEDS: readonly FormSeedSpec[] = [
         name: 'pickupNotes',
         required: true,
         enLabel: 'Depot / Equipment Size Notes',
+      },
+    ],
+  },
+  {
+    tenantSlug: 'global',
+    slug: 'contact-our-sales-team',
+    en: {
+      title: 'Contact Our Sales Team',
+      submitButtonLabel: 'Submit Enquiry',
+      confirmationText:
+        'Thank you. Our regional sales team has received your enquiry and will respond shortly.',
+    },
+    vi: {
+      title: 'Liên hệ Đội ngũ Kinh doanh',
+      submitButtonLabel: 'Gửi yêu cầu',
+      confirmationText:
+        'Cảm ơn quý khách. Đội ngũ kinh doanh khu vực đã tiếp nhận yêu cầu và sẽ phản hồi sớm nhất.',
+    },
+    ja: {
+      title: '営業チームへのお問い合わせ',
+      submitButtonLabel: 'お問い合わせを送信',
+      confirmationText:
+        'お問い合わせありがとうございます。担当の営業チームより折り返しご連絡いたします。',
+    },
+    fields: [
+      {
+        blockType: 'select',
+        name: 'salesEnquiryType',
+        required: true,
+        placeholder: 'Select enquiry type',
+        enLabel: 'Sales Enquiry Type',
+        viLabel: 'Loại yêu cầu kinh doanh',
+        jaLabel: 'お問い合わせ種別',
+        options: [
+          {
+            value: 'quotation',
+            enLabel: 'Quotation',
+            viLabel: 'Báo giá cước',
+            jaLabel: 'お見積り',
+          },
+          {
+            value: 'special-cargo',
+            enLabel: 'Special Cargo',
+            viLabel: 'Hàng đặc biệt',
+            jaLabel: '特殊貨物',
+          },
+          {
+            value: 'other',
+            enLabel: 'Other Sales Enquiry',
+            viLabel: 'Yêu cầu kinh doanh khác',
+            jaLabel: 'その他営業お問い合わせ',
+          },
+        ],
+      },
+      {
+        blockType: 'select',
+        name: 'countryDistrict',
+        required: true,
+        placeholder: 'Select your country/district',
+        enLabel: 'Your Country/District',
+        viLabel: 'Quốc gia / Khu vực của quý khách',
+        jaLabel: '国・地域',
+        options: [
+          { value: 'us', enLabel: 'United States' },
+          { value: 'vn', enLabel: 'Vietnam' },
+          { value: 'jp', enLabel: 'Japan' },
+          { value: 'sg', enLabel: 'Singapore' },
+          { value: 'de', enLabel: 'Germany' },
+          { value: 'br', enLabel: 'Brazil' },
+          { value: 'ae', enLabel: 'United Arab Emirates' },
+          { value: 'za', enLabel: 'South Africa' },
+          { value: 'au', enLabel: 'Australia' },
+        ],
+      },
+      {
+        blockType: 'text',
+        name: 'officeLocation',
+        required: true,
+        enLabel: 'Your Office Location',
+        viLabel: 'Văn phòng phụ trách',
+        jaLabel: '担当オフィス',
+      },
+      {
+        blockType: 'textarea',
+        name: 'enquiryDetails',
+        required: true,
+        enLabel: 'Sales Enquiry Details',
+        viLabel: 'Chi tiết yêu cầu kinh doanh',
+        jaLabel: 'お問い合わせ内容',
+      },
+      {
+        blockType: 'text',
+        name: 'firstName',
+        required: true,
+        width: 50,
+        enLabel: 'First Name',
+        viLabel: 'Tên',
+        jaLabel: '名',
+      },
+      {
+        blockType: 'text',
+        name: 'lastName',
+        required: true,
+        width: 50,
+        enLabel: 'Last Name',
+        viLabel: 'Họ',
+        jaLabel: '姓',
+      },
+      {
+        blockType: 'select',
+        name: 'jobTitle',
+        required: true,
+        width: 50,
+        placeholder: 'Select job title',
+        enLabel: 'Job Title',
+        viLabel: 'Chức vụ',
+        jaLabel: '役職',
+        options: [
+          { value: 'top-management', enLabel: 'Top Management' },
+          { value: 'middle-management', enLabel: 'Middle Management' },
+          { value: 'operative-management', enLabel: 'Operative Management' },
+          { value: 'non-managerial', enLabel: 'Non-Managerial' },
+        ],
+      },
+      {
+        blockType: 'select',
+        name: 'department',
+        required: true,
+        width: 50,
+        placeholder: 'Select department',
+        enLabel: 'Department',
+        viLabel: 'Phòng ban',
+        jaLabel: '部署',
+        options: [
+          { value: 'customer-service', enLabel: 'Customer Service' },
+          { value: 'documentation', enLabel: 'Documentation' },
+          { value: 'finance', enLabel: 'Finance' },
+          { value: 'hr-legal', enLabel: 'HR & Legal' },
+          { value: 'it-ecommerce', enLabel: 'IT & eCommerce' },
+          { value: 'logistics-operations', enLabel: 'Logistics & Operations' },
+          { value: 'procurement', enLabel: 'Procurement' },
+          { value: 'sales-marketing', enLabel: 'Sales and Marketing' },
+          { value: 'sustainability', enLabel: 'Sustainability' },
+        ],
+      },
+      {
+        blockType: 'text',
+        name: 'companyName',
+        required: true,
+        enLabel: 'Company Name',
+        viLabel: 'Tên công ty',
+        jaLabel: '会社名',
+      },
+      {
+        blockType: 'email',
+        name: 'companyEmail',
+        required: true,
+        enLabel: 'Company Email',
+        viLabel: 'Email doanh nghiệp',
+        jaLabel: '会社メールアドレス',
+      },
+      {
+        blockType: 'text',
+        name: 'phoneCountryCode',
+        required: true,
+        width: 50,
+        enLabel: 'Dialing Code',
+        viLabel: 'Mã vùng quốc gia',
+        jaLabel: '国番号',
+      },
+      {
+        blockType: 'text',
+        name: 'phoneNumber',
+        required: true,
+        width: 50,
+        enLabel: 'Phone Number',
+        viLabel: 'Số điện thoại',
+        jaLabel: '電話番号',
+      },
+      {
+        blockType: 'checkbox',
+        name: 'privacyAccepted',
+        required: true,
+        enLabel:
+          "I have read and understood ONE's Privacy Policy, Terms of Service & Indemnity Agreement.",
+        viLabel: 'Tôi đã đọc và hiểu Chính sách bảo mật, Điều khoản dịch vụ & Thỏa thuận miễn trừ.',
+        jaLabel: 'プライバシーポリシー、利用規約および補償契約に同意します。',
+      },
+      {
+        blockType: 'checkbox',
+        name: 'marketingConsent',
+        required: false,
+        enLabel:
+          'I agree to receive marketing communications, updates, news and special offers from Ocean Network Express.',
+        viLabel: 'Tôi đồng ý nhận bản tin, cập nhật và ưu đãi từ Ocean Network Express.',
+        jaLabel: 'Ocean Network Expressからの最新情報・案内の受信に同意します。',
+      },
+    ],
+  },
+  {
+    tenantSlug: 'us',
+    slug: 'us-bl-amendment',
+    en: {
+      title: 'United States B/L Amendment Request',
+      submitButtonLabel: 'Submit Amendment Request',
+      confirmationText:
+        'Thank you. Our North America documentation desk has received your B/L amendment request.',
+    },
+    fields: [
+      {
+        blockType: 'text',
+        name: 'blNumber',
+        required: true,
+        enLabel: 'Bill of Lading (B/L) Number',
+      },
+      {
+        blockType: 'select',
+        name: 'portOfLoading',
+        required: true,
+        placeholder: 'Select US port of loading',
+        enLabel: 'Port of Loading',
+        options: [
+          { value: 'long-beach', enLabel: 'Long Beach, CA' },
+          { value: 'savannah', enLabel: 'Savannah, GA' },
+          { value: 'new-york', enLabel: 'New York / New Jersey' },
+          { value: 'seattle', enLabel: 'Seattle, WA' },
+        ],
+      },
+      {
+        blockType: 'email',
+        name: 'contactEmail',
+        required: true,
+        enLabel: 'Contact Email',
+      },
+      {
+        blockType: 'textarea',
+        name: 'amendmentDetails',
+        required: true,
+        enLabel: 'Requested Amendment Details',
+      },
+    ],
+  },
+  {
+    tenantSlug: 'us',
+    slug: 'us-customer-inquiry',
+    en: {
+      title: 'United States Local Customer Inquiry',
+      submitButtonLabel: 'Send Local Inquiry',
+      confirmationText:
+        'Thank you. Our US customer service team has logged your inquiry and will reply within 1 business day.',
+    },
+    fields: [
+      {
+        blockType: 'text',
+        name: 'bookingRef',
+        required: false,
+        enLabel: 'Booking / Container Reference (Optional)',
+      },
+      {
+        blockType: 'select',
+        name: 'inquiryCategory',
+        required: true,
+        placeholder: 'Select inquiry category',
+        enLabel: 'Inquiry Category',
+        options: [
+          { value: 'import', enLabel: 'Import Operations & Arrival' },
+          { value: 'export', enLabel: 'Export Bookings & Cut-offs' },
+          { value: 'charges', enLabel: 'Local Charges / Demurrage & Detention' },
+          { value: 'equipment', enLabel: 'Equipment & Rail Intermodal' },
+        ],
+      },
+      {
+        blockType: 'email',
+        name: 'contactEmail',
+        required: true,
+        enLabel: 'Contact Email',
+      },
+      {
+        blockType: 'textarea',
+        name: 'message',
+        required: true,
+        enLabel: 'Inquiry Details',
       },
     ],
   },
@@ -1474,7 +1778,7 @@ function buildPageSeeds(mediaIds: Record<string, number>): readonly PageSeedSpec
           },
           {
             blockType: 'localOffices',
-            heading: 'US Regional Office',
+            heading: 'US Regional Offices',
             offices: [
               {
                 officeName: 'North America Customer Center',
@@ -1483,6 +1787,14 @@ function buildPageSeeds(mediaIds: Record<string, number>): readonly PageSeedSpec
                 phone: '+1 800 555 0199',
                 email: 'us.cs@one-poc.example',
                 hours: 'Mon–Fri 08:00–17:00 EST',
+              },
+              {
+                officeName: 'Long Beach West Coast Operations',
+                city: 'Long Beach, CA',
+                address: '111 West Ocean Blvd, Long Beach, CA',
+                phone: '+1 844 413 6029',
+                email: 'us.lax@one-poc.example',
+                hours: 'Mon–Fri 08:00–17:00 PST',
               },
             ],
           },
@@ -1498,6 +1810,50 @@ function buildPageSeeds(mediaIds: Record<string, number>): readonly PageSeedSpec
                 cyCutoff: '2026-12-23 16:00',
                 siCutoff: '2026-12-22 14:00',
                 etd: '2026-12-25 11:00',
+              },
+              {
+                serviceLane: 'PS3',
+                vesselName: 'ONE Commitment',
+                terminal: 'Long Beach Pier J',
+                cyCutoff: '2026-12-24 17:00',
+                siCutoff: '2026-12-23 12:00',
+                etd: '2026-12-26 09:00',
+              },
+            ],
+          },
+          {
+            blockType: 'localChargesTariffs',
+            heading: 'United States Local Charges & Tariffs',
+            currency: 'USD',
+            effectiveDate: '2027-01-01',
+            charges: [
+              {
+                chargeCode: 'THC',
+                description: 'Terminal Handling Charge (Dry)',
+                containerSize: '20GP / 40HC',
+                amount: '510 / 685',
+                notes: 'Applicable across US West and East Coast gateways.',
+              },
+              {
+                chargeCode: 'DOC',
+                description: 'Documentation Fee (Export B/L)',
+                containerSize: 'Per B/L',
+                amount: '65',
+                notes: 'Reduced fee available for eB/L submissions.',
+              },
+              {
+                chargeCode: 'CHASSIS',
+                description: 'Standard Chassis Provision Fee',
+                containerSize: 'Per Day',
+                amount: '38',
+                notes: 'Applies to carrier haulage movements.',
+              },
+              {
+                chargeCode: 'DEM',
+                description: 'Port Demurrage (Tier 1 after LFD)',
+                containerSize: 'Per Container / Day',
+                amount: '165',
+                notes: 'Refer to Demurrage & Detention tab for terminal free time.',
               },
             ],
           },
@@ -2578,6 +2934,66 @@ async function ensureNews(
   return { created, existing };
 }
 
+function buildSeedFormField(
+  field: LocalizedFormFieldSeed,
+  locale: SupportedLocale,
+  existingField?: { id?: string | null; options?: Array<{ id?: string | null }> | null },
+) {
+  const label =
+    locale === 'vi'
+      ? (field.viLabel ?? field.enLabel)
+      : locale === 'ja'
+        ? (field.jaLabel ?? field.enLabel)
+        : field.enLabel;
+  const base = {
+    ...(existingField?.id ? { id: existingField.id } : {}),
+    name: field.name,
+    label,
+    required: field.required,
+    ...(field.width !== undefined ? { width: field.width } : {}),
+  };
+
+  if (field.blockType === 'select') {
+    return {
+      ...base,
+      blockType: 'select' as const,
+      ...(field.placeholder ? { placeholder: field.placeholder } : {}),
+      options: (field.options ?? []).map((opt, optIdx) => ({
+        ...(existingField?.options?.[optIdx]?.id ? { id: existingField.options[optIdx].id } : {}),
+        value: opt.value,
+        label:
+          locale === 'vi'
+            ? (opt.viLabel ?? opt.enLabel)
+            : locale === 'ja'
+              ? (opt.jaLabel ?? opt.enLabel)
+              : opt.enLabel,
+      })),
+    };
+  }
+
+  if (field.blockType === 'radio') {
+    return {
+      ...base,
+      blockType: 'radio' as const,
+      options: (field.options ?? []).map((opt, optIdx) => ({
+        ...(existingField?.options?.[optIdx]?.id ? { id: existingField.options[optIdx].id } : {}),
+        value: opt.value,
+        label:
+          locale === 'vi'
+            ? (opt.viLabel ?? opt.enLabel)
+            : locale === 'ja'
+              ? (opt.jaLabel ?? opt.enLabel)
+              : opt.enLabel,
+      })),
+    };
+  }
+
+  return {
+    ...base,
+    blockType: field.blockType,
+  };
+}
+
 async function ensureForms(
   payload: Payload,
   tenantIdsBySlug: Record<string, number>,
@@ -2619,12 +3035,7 @@ async function ensureForms(
         submitButtonLabel: spec.en.submitButtonLabel,
         confirmationType: 'message',
         confirmationMessage: makeRichText(spec.en.confirmationText),
-        fields: spec.fields.map((field) => ({
-          blockType: field.blockType,
-          name: field.name,
-          label: field.enLabel,
-          required: field.required,
-        })),
+        fields: spec.fields.map((field) => buildSeedFormField(field, 'en')),
       },
     });
 
@@ -2646,13 +3057,15 @@ async function ensureForms(
           title: localized.title,
           submitButtonLabel: localized.submitButtonLabel,
           confirmationMessage: makeRichText(localized.confirmationText),
-          fields: spec.fields.map((field, index) => ({
-            id: createdFields[index]?.id,
-            blockType: field.blockType,
-            name: field.name,
-            label: (locale === 'vi' ? field.viLabel : field.jaLabel) ?? field.enLabel,
-            required: field.required,
-          })),
+          fields: spec.fields.map((field, index) => {
+            const existingField = createdFields[index];
+            const options =
+              existingField && 'options' in existingField ? existingField.options : null;
+            return buildSeedFormField(field, locale, {
+              id: existingField?.id,
+              options,
+            });
+          }),
         },
       });
     }

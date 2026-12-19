@@ -1,17 +1,22 @@
-import type { Navigation, Page, SiteSetting, Tenant } from '@repo/payload-types';
+import type { Form, Navigation, News, Page, SiteSetting, Tenant } from '@repo/payload-types';
 import { draftMode, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type React from 'react';
 import { CmsPageView } from '../../../../../components/CmsPageView.tsx';
+import { CountryPortalView } from '../../../../../components/CountryPortalView.tsx';
 import { LivePreviewPageView } from '../../../../../components/LivePreviewPageView.tsx';
 import { PortalChrome } from '../../../../../components/PortalChrome.tsx';
 import {
+  getPublishedForms,
+  getPublishedNews,
   getPublishedPageBySlug,
+  getPublishedPages,
   getTenantBySlug,
   getTenantNavigation,
   getTenantSiteSettings,
 } from '../../../../../lib/cms.ts';
 import { DEFAULT_LOCALE, isSupportedLocale } from '../../../../../lib/locales.ts';
+import { isLocalPortalTab } from '../../../../../lib/localPortal.ts';
 import { resolvePublicCmsOrigin } from '../../../../../lib/preview.ts';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +66,50 @@ export default async function CountrySubpage({
     ]);
   } catch {
     page = null;
+  }
+
+  if (!page && !isDraft && isLocalPortalTab(slugPath)) {
+    let homePage: Page | null = null;
+    let pages: Page[] = [];
+    let forms: Form[] = [];
+    let news: News[] = [];
+    let globalNews: News[] = [];
+
+    try {
+      const globalTenant = await getTenantBySlug('global');
+      [homePage, pages, forms, news, globalNews] = await Promise.all([
+        getPublishedPageBySlug('home', { locale: activeLocale, tenantId: countryTenant.id }),
+        getPublishedPages({ locale: activeLocale, tenantId: countryTenant.id }),
+        getPublishedForms({ locale: activeLocale, tenantId: countryTenant.id }),
+        getPublishedNews({ locale: activeLocale, tenantId: countryTenant.id }),
+        globalTenant
+          ? getPublishedNews({ locale: activeLocale, tenantId: globalTenant.id, limit: 12 })
+          : Promise.resolve([]),
+      ]);
+    } catch {
+      homePage = null;
+      pages = [];
+      forms = [];
+      news = [];
+      globalNews = [];
+    }
+
+    return (
+      <PortalChrome locale={activeLocale} navigation={navigation} siteSettings={siteSettings}>
+        <CountryPortalView
+          country={countryTenant}
+          forms={forms}
+          globalNews={globalNews}
+          homePage={homePage}
+          initialTab={slugPath}
+          locale={activeLocale}
+          navigation={navigation}
+          news={news}
+          pages={pages}
+          siteSettings={siteSettings}
+        />
+      </PortalChrome>
+    );
   }
 
   if (!page) {

@@ -36,6 +36,9 @@ const EXPECTED_FORM_SLUGS = [
   'jp-bl-amendment',
   'sg-local-feedback',
   'de-equipment-release',
+  'contact-our-sales-team',
+  'us-bl-amendment',
+  'us-customer-inquiry',
 ] as const;
 
 const EXPECTED_VN_PAGE_SLUGS = ['home', 'terminal-guide', 'tet-holiday-cutoffs-2027'] as const;

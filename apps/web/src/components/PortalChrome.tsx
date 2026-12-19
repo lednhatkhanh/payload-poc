@@ -34,6 +34,7 @@ export function PortalChrome({
 }: PortalChromeProps): React.JSX.Element {
   const basePath = `/${locale}`;
   const customNavItems = navigation?.items ?? [];
+  const hasContactNav = customNavItems.some((item) => item.href.includes('/contact-us'));
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted text-ink">
@@ -101,6 +102,11 @@ export function PortalChrome({
               <AppLink href={`${basePath}/newsroom`} variant="nav">
                 Newsroom
               </AppLink>
+              {!hasContactNav ? (
+                <AppLink href={`${basePath}/contact-us`} variant="nav">
+                  Contact Us
+                </AppLink>
+              ) : null}
               {customNavItems.map((item) => (
                 <AppLink key={item.id ?? item.href} href={item.href} variant="nav">
                   {item.label}
@@ -157,6 +163,16 @@ export function PortalChrome({
               <li>
                 <AppLink href={`${basePath}/services`} variant="footer">
                   Global Liner Services
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href={`${basePath}/contact-us`} variant="footer">
+                  Contact Us
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href={`${basePath}/contact-us/contact-our-sales-team`} variant="footer">
+                  Contact Our Sales Team
                 </AppLink>
               </li>
             </ul>

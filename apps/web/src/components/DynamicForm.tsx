@@ -5,6 +5,7 @@ import {
   AccessibleForm,
   AppLink,
   BrandButton,
+  cn,
   FormCheckboxField,
   FormNumberField,
   FormRadioGroupField,
@@ -319,133 +320,148 @@ export function DynamicForm({ form, locale, onSubmit }: DynamicFormProps): React
             void handleSubmit(event);
           }}
         >
-          {fields.map((field, index) => {
-            const key = field.id ?? `${form.id}-field-${index}`;
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {fields.map((field, index) => {
+              const key = field.id ?? `${form.id}-field-${index}`;
+              const isHalfWidth =
+                'width' in field && typeof field.width === 'number' && field.width <= 50;
+              const colSpanClass = isHalfWidth ? 'sm:col-span-1' : 'sm:col-span-2';
 
-            if (field.blockType === 'message') {
-              const paragraphs = extractRichTextParagraphs(field.message);
-              if (paragraphs.length === 0) {
-                return null;
+              if (field.blockType === 'message') {
+                const paragraphs = extractRichTextParagraphs(field.message);
+                if (paragraphs.length === 0) {
+                  return null;
+                }
+                return (
+                  <div
+                    key={key}
+                    className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted sm:col-span-2"
+                  >
+                    {paragraphs.map((paragraph, pIndex) => (
+                      <p key={`${key}-p-${pIndex}`} className={pIndex > 0 ? 'mt-2' : undefined}>
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                );
               }
+
+              const fieldLabel = field.label?.trim() || field.name;
+              const isRequired = Boolean(field.required);
+
+              if (field.blockType === 'textarea') {
+                return (
+                  <div key={key} className={colSpanClass}>
+                    <FormTextField
+                      name={field.name}
+                      label={fieldLabel}
+                      multiline
+                      isRequired={isRequired}
+                      value={
+                        typeof values[field.name] === 'string' ? (values[field.name] as string) : ''
+                      }
+                      onChange={(val) => setFieldValue(field.name, val)}
+                    />
+                  </div>
+                );
+              }
+
+              if (field.blockType === 'number') {
+                const numVal = values[field.name];
+                return (
+                  <div key={key} className={colSpanClass}>
+                    <FormNumberField
+                      name={field.name}
+                      label={fieldLabel}
+                      isRequired={isRequired}
+                      value={typeof numVal === 'number' ? numVal : Number.NaN}
+                      onChange={(val) => setFieldValue(field.name, val)}
+                    />
+                  </div>
+                );
+              }
+
+              if (field.blockType === 'select') {
+                const options = (field.options ?? []).map((opt) => ({
+                  id: opt.id,
+                  label: opt.label,
+                  value: opt.value,
+                }));
+                return (
+                  <div key={key} className={colSpanClass}>
+                    <FormSelectField
+                      name={field.name}
+                      label={fieldLabel}
+                      isRequired={isRequired}
+                      placeholder={field.placeholder ?? messages.selectPlaceholder}
+                      options={options}
+                      value={
+                        typeof values[field.name] === 'string'
+                          ? (values[field.name] as string)
+                          : null
+                      }
+                      onChange={(selectedKey) => {
+                        if (typeof selectedKey === 'string') {
+                          setFieldValue(field.name, selectedKey);
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              }
+
+              if (field.blockType === 'radio') {
+                const options = (field.options ?? []).map((opt) => ({
+                  id: opt.id,
+                  label: opt.label,
+                  value: opt.value,
+                }));
+                return (
+                  <div key={key} className={colSpanClass}>
+                    <FormRadioGroupField
+                      name={field.name}
+                      label={fieldLabel}
+                      isRequired={isRequired}
+                      options={options}
+                      value={
+                        typeof values[field.name] === 'string' ? (values[field.name] as string) : ''
+                      }
+                      onChange={(val) => setFieldValue(field.name, val)}
+                    />
+                  </div>
+                );
+              }
+
+              if (field.blockType === 'checkbox') {
+                return (
+                  <div key={key} className={colSpanClass}>
+                    <FormCheckboxField
+                      name={field.name}
+                      label={fieldLabel}
+                      isRequired={isRequired}
+                      isSelected={values[field.name] === true}
+                      onChange={(isSelected) => setFieldValue(field.name, isSelected)}
+                    />
+                  </div>
+                );
+              }
+
               return (
-                <div
-                  key={key}
-                  className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted"
-                >
-                  {paragraphs.map((paragraph, pIndex) => (
-                    <p key={`${key}-p-${pIndex}`} className={pIndex > 0 ? 'mt-2' : undefined}>
-                      {paragraph}
-                    </p>
-                  ))}
+                <div key={key} className={cn(colSpanClass)}>
+                  <FormTextField
+                    name={field.name}
+                    label={fieldLabel}
+                    type={field.blockType === 'email' ? 'email' : 'text'}
+                    isRequired={isRequired}
+                    value={
+                      typeof values[field.name] === 'string' ? (values[field.name] as string) : ''
+                    }
+                    onChange={(val) => setFieldValue(field.name, val)}
+                  />
                 </div>
               );
-            }
-
-            const fieldLabel = field.label?.trim() || field.name;
-            const isRequired = Boolean(field.required);
-
-            if (field.blockType === 'textarea') {
-              return (
-                <FormTextField
-                  key={key}
-                  name={field.name}
-                  label={fieldLabel}
-                  multiline
-                  isRequired={isRequired}
-                  value={
-                    typeof values[field.name] === 'string' ? (values[field.name] as string) : ''
-                  }
-                  onChange={(val) => setFieldValue(field.name, val)}
-                />
-              );
-            }
-
-            if (field.blockType === 'number') {
-              const numVal = values[field.name];
-              return (
-                <FormNumberField
-                  key={key}
-                  name={field.name}
-                  label={fieldLabel}
-                  isRequired={isRequired}
-                  value={typeof numVal === 'number' ? numVal : Number.NaN}
-                  onChange={(val) => setFieldValue(field.name, val)}
-                />
-              );
-            }
-
-            if (field.blockType === 'select') {
-              const options = (field.options ?? []).map((opt) => ({
-                id: opt.id,
-                label: opt.label,
-                value: opt.value,
-              }));
-              return (
-                <FormSelectField
-                  key={key}
-                  name={field.name}
-                  label={fieldLabel}
-                  isRequired={isRequired}
-                  placeholder={field.placeholder ?? messages.selectPlaceholder}
-                  options={options}
-                  value={
-                    typeof values[field.name] === 'string' ? (values[field.name] as string) : null
-                  }
-                  onChange={(selectedKey) => {
-                    if (typeof selectedKey === 'string') {
-                      setFieldValue(field.name, selectedKey);
-                    }
-                  }}
-                />
-              );
-            }
-
-            if (field.blockType === 'radio') {
-              const options = (field.options ?? []).map((opt) => ({
-                id: opt.id,
-                label: opt.label,
-                value: opt.value,
-              }));
-              return (
-                <FormRadioGroupField
-                  key={key}
-                  name={field.name}
-                  label={fieldLabel}
-                  isRequired={isRequired}
-                  options={options}
-                  value={
-                    typeof values[field.name] === 'string' ? (values[field.name] as string) : ''
-                  }
-                  onChange={(val) => setFieldValue(field.name, val)}
-                />
-              );
-            }
-
-            if (field.blockType === 'checkbox') {
-              return (
-                <FormCheckboxField
-                  key={key}
-                  name={field.name}
-                  label={fieldLabel}
-                  isRequired={isRequired}
-                  isSelected={values[field.name] === true}
-                  onChange={(isSelected) => setFieldValue(field.name, isSelected)}
-                />
-              );
-            }
-
-            return (
-              <FormTextField
-                key={key}
-                name={field.name}
-                label={fieldLabel}
-                type={field.blockType === 'email' ? 'email' : 'text'}
-                isRequired={isRequired}
-                value={typeof values[field.name] === 'string' ? (values[field.name] as string) : ''}
-                onChange={(val) => setFieldValue(field.name, val)}
-              />
-            );
-          })}
+            })}
+          </div>
 
           <div className="pt-2">
             <BrandButton size="lg" type="submit" variant="primary" isDisabled={isSubmitting}>

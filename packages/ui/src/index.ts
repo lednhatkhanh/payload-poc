@@ -1,3 +1,9 @@
+export {
+  AccordionGroup,
+  type AccordionGroupProps,
+  AccordionItem,
+  type AccordionItemProps,
+} from './Accordion.tsx';
 export { AppLink, type AppLinkProps, type AppLinkVariant } from './AppLink.tsx';
 export {
   BrandButton,
@@ -55,3 +61,16 @@ export {
   ResponsiveMedia,
   type ResponsiveMediaProps,
 } from './ResponsiveMedia.tsx';
+export {
+  PortalTab,
+  PortalTabList,
+  type PortalTabListProps,
+  PortalTabPanel,
+  type PortalTabPanelProps,
+  PortalTabPanels,
+  type PortalTabPanelsProps,
+  type PortalTabProps,
+  PortalTabs,
+  type PortalTabsProps,
+  type PortalTabsVariant,
+} from './Tabs.tsx';

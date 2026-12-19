@@ -14,6 +14,7 @@ export type AppLinkVariant =
   | 'action'
   | 'action-dark'
   | 'cta'
+  | 'cta-sm'
   | 'cta-outline'
   | 'pill'
   | 'card'
@@ -37,6 +38,8 @@ const VARIANT_CLASSES: Record<AppLinkVariant, string> = {
   'action-dark':
     'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-on-dark-muted hover:bg-navy-elevated hover:text-on-dark',
   cta: 'inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-hover hover:shadow-md',
+  'cta-sm':
+    'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-brand-foreground shadow-sm hover:bg-brand-hover hover:shadow-md',
   'cta-outline':
     'inline-flex items-center justify-center gap-2 rounded-lg border border-border-on-dark bg-glass-dark px-5 py-2.5 text-sm font-semibold text-on-dark backdrop-blur-sm hover:bg-navy-elevated',
   pill: 'inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink shadow-xs hover:border-brand hover:bg-brand-tint hover:text-brand',

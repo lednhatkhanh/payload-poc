@@ -1,8 +1,8 @@
 # Pre-Demo Self-Testing Checklist
 
-> **Companion to:** [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
+> **Companion to:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
 > **Purpose:** Complete end-to-end dry-run checklist to verify every live feature, role boundary, media asset, and talking point **before** presenting the ONE Global Shipping Portal POC (`payload-poc`) to stakeholders.  
-> **Current State:** Branch `fix/pre-demo-polish` (following PR #24 `feat/local-portal-tabs-contact-forms`) • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
+> **Current State:** Branch `main` (PR #25 merged) • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
 
 ---
 
@@ -78,7 +78,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 
 ## 4. Feature-by-Feature Self-Test Checklist (12 Areas)
 
-### Test 1: Homepage, Real Photography & Quick Operations (Slide 5)
+### Test 1: Homepage, Real Photography & Quick Operations (Slide 6)
 - [ ] Open `https://web.136.81.119.34.nip.io/en` and verify the Maritime Editorial theme renders cleanly (`#0B192C` deep navy utility bar/footer, `#BD0E72` ONE magenta primary buttons, `#F6F8FB` mist background).
 - [ ] Verify the hero banner shows real maritime fleet photography (not placeholder/cartoon SVGs) with readable text contrast.
 - [ ] Verify the primary navigation has **no duplicate links** and clicking **Track Cargo** scrolls to and focuses the Quick Operations bar.
@@ -87,19 +87,19 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Confirm responsive layout at desktop (`1440px`), tablet (`768px`), and mobile (`375px`) — no horizontal overflow.
 - [ ] Verify images load with Sharp responsive `srcSet` variants (`thumbnail`/`card`/`hero`) and clean focal-point cropping.
 
-### Test 2: Local Information 7-Region Directory (Slides 4 & 5)
+### Test 2: Local Information 7-Region Directory (Slides 5 & 6)
 - [ ] Open `/en/local-information` and confirm all **7 shipping regions** are represented (`Africa`, `Asia`, `Europe`, `Latin America`, `Middle East`, `North America`, `Oceania`).
 - [ ] Confirm all **26 country portals** are listed and discoverable (excluding `global`, which is corporate root).
 - [ ] Test region filtering and country search (e.g., search `Vietnam` → navigates to `/en/local-information/vn`; search `Japan` → `/en/local-information/jp`).
 - [ ] Spot-check at least one additional seeded portal (`sg`, `us`, `de`, `br`, `ae`, `za`, or `au`).
 
-### Test 3: 6-Tab Country Portals & All 7 Modular Shipping Blocks (Slide 6)
+### Test 3: 6-Tab Country Portals & All 7 Modular Shipping Blocks (Slides 7 & 14)
 - [ ] Visit `/en`, `/en/services`, and `/en/sustainability` to verify global corporate blocks (`hero`, `serviceGrid`, `advisoryBanner`, `schedulesCutoffs`, `richContent`).
 - [ ] Visit `/en/local-information/vn` and `/en/local-information/jp` to verify the **6-tab Country Portal** experience (`Overview`, `Import`, `Export`, `Local Charges`, `Local Solutions`, `Resources`) plus deep-link tab routes (e.g., `/en/local-information/vn/export`).
 - [ ] Verify country blocks (`localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, and **embedded Lexical blocks** inside rich text) and toggle the **Local / Global / All** news scope filter on the Overview tab.
 - [ ] Confirm schema consistency: all 7 reusable shipping blocks render with matching typography, spacing, and accessible markup across countries.
 
-### Test 4: Unified Global & Local Newsroom & Draft Privacy (Slide 7)
+### Test 4: Unified Global & Local Newsroom & Draft Privacy (Slide 8)
 - [ ] Open `/en/newsroom` and verify the count shows **12 published articles** across all 7 shipping regions.
 - [ ] Confirm the **3 unpublished drafts do NOT appear** on the public newsroom:
   - `global-red-sea-routing-draft` (`draft`)
@@ -110,13 +110,13 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Open `/en/local-information/vn` and verify `vn-cat-lai-export-cutoff-update` appears in Vietnam's scoped local news section.
 - [ ] Click into an article detail page to verify full content, metadata, real `featuredImage`, and back navigation.
 
-### Test 5: Multilingual Switching & Graceful English Fallback (Slide 6)
+### Test 5: Multilingual Switching & Graceful English Fallback (Slide 7)
 - [ ] Switch languages using the header `LocaleSwitcher` across `/en`, `/vi`, and `/ja` and verify UI chrome updates cleanly.
 - [ ] Open **`/ja/local-information/jp`**: confirm language (`ja`, ISO 639-1) is strictly independent of country tenant slug (`jp`, ISO 3166-1).
 - [ ] Open **`/ja/services`**: confirm the title renders in Japanese (**`グローバル定期船サービス`**) while intentionally untranslated `summary`/body fields **gracefully fall back to English (`en`)**.
 - [ ] Open **`/vi/newsroom`**: confirm the FP2 service update title renders in Vietnamese while its untranslated `summary` falls back to English.
 
-### Test 6: Multi-Tenant Admin Isolation & Counts (Slide 4)
+### Test 6: Multi-Tenant Admin Isolation & Counts (Slide 5)
 - [ ] Sign in to CMS Admin as **`global-admin@one-poc.example`** (Window A) and verify exact counts:
   - **27** Tenants (1 `global` + 26 countries)
   - **16** Pages
@@ -131,21 +131,21 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - Zero visibility into `global`, `jp`, `sg`, `de`, etc.
 - [ ] Optionally sign in as `jp-editor@one-poc.example` to confirm Japan-only isolation.
 
-### Test 7: Editorial Review Workflow & Scheduled Publishing (Slide 8)
+### Test 7: Editorial Review Workflow & Scheduled Publishing (Slide 9)
 - [ ] As **`global-admin`** or **`vn-admin`**, inspect the Dashboard **`PendingReviewsWidget`** (`beforeDashboard` widget) and confirm pending items are surfaced.
 - [ ] As **`vn-editor`**, open **`Cat Lai & CMIT Terminal Guide`** (`slug: terminal-guide`, `reviewStatus: in_review`) and **`Lunar New Year 2027 Export Cut-offs`** (`slug: tet-holiday-cutoffs-2027`, `reviewStatus: changes_requested`, note reviewer feedback about Hai Phong Lach Huyen terminal closing times).
 - [ ] Attempt to set `_status: published` or `reviewStatus: approved` as **`vn-editor`** — confirm it is **blocked server-side with `403`**.
 - [ ] As **`vn-admin`** or **`global-reviewer`**, test approving/publishing `terminal-guide` **or** scheduling a future publish time (remember to **revert** it back to `in_review` / unpublished draft after your rehearsal — see Test 12!).
 - [ ] Confirm `reviewedBy` and `reviewedAt` are stamped automatically and a `notifyEditorialReview` job is queued in Payload's Jobs Queue.
 
-### Test 8: Cross-App Live Preview & Signed On-Demand Revalidation (Slide 8)
+### Test 8: Cross-App Live Preview & Signed On-Demand Revalidation (Slide 9)
 - [ ] As `global-admin` or `vn-admin`, open `vn/home` (or `global/home`) and click **Live Preview**.
 - [ ] Verify the storefront loads inside the CMS Admin iframe (CSP `frame-ancestors` allows it) via `/api/draft`.
 - [ ] Toggle between all 3 configured breakpoints: **Mobile (`375×667`)**, **Tablet (`768×1024`)**, and **Desktop (`1440×900`)**.
 - [ ] Edit a draft title/summary in the sidebar without publishing and confirm the preview iframe refreshes live via `<RefreshRouteOnSave />`.
 - [ ] Publish a tiny reversible edit (e.g., append `[Preview Check]` to a non-hero summary) and verify the public storefront updates immediately via HMAC-SHA256 `X-Revalidation-Signature` webhook (`apps/web/src/app/api/revalidate`). **Revert the text immediately afterward.**
 
-### Test 9: Tenant-Scoped Dynamic Forms, Contact Us Hub & Anti-Spoofing (Slide 9)
+### Test 9: Tenant-Scoped Dynamic Forms, Contact Us Hub & Anti-Spoofing (Slides 6 & 14)
 - [ ] Confirm all **8 seeded forms** exist and localized labels render properly:
   - Multilingual: `global-inquiry` (`en`/`vi`/`ja`), `vn-bl-amendment` (`en`/`vi`), `jp-bl-amendment` (`en`/`ja`)
   - Global Sales & English examples: `contact-our-sales-team`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`
@@ -154,7 +154,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Inspect **Form Submissions** as **`vn-admin@one-poc.example`** (or `global-admin`) and verify the new submission is stamped with **`tenant = vn`** (derived server-side via `stampSubmissionTenantFromForm`, not trusted from the client payload).
 - [ ] Sign in as **`jp-admin@one-poc.example`** and confirm Vietnam's submission is **completely hidden**.
 
-### Test 10: Immutable Append-Only Audit Logs & Redaction (Slide 8)
+### Test 10: Immutable Append-Only Audit Logs & Redaction (Slide 9)
 - [ ] As **`global-admin@one-poc.example`**, open `/admin/collections/audit-logs`.
 - [ ] Confirm entries exist for recent logins and document mutations (`users`, `pages`, `news`, `forms`, `form-submissions`, `media`, `tenants`).
 - [ ] Open a `users` login/mutation entry and confirm sensitive keys (`password`, `salt`, `hash`, `token`, `apiKey`) are **stripped/omitted** from `metadata`.
@@ -162,7 +162,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Confirm **Create**, **Edit**, and **Delete** controls are absent / denied (`create: false`, `update: false`, `delete: false`).
 - [ ] Verify **`vn-admin@one-poc.example`** sees **only `vn` Audit Logs**, and **`vn-editor@one-poc.example`** is **denied access** to Audit Logs entirely.
 
-### Test 11: Tenant-Scoped Payload MCP Server (`POST /api/mcp`) (Slide 9)
+### Test 11: Tenant-Scoped Payload MCP Server (`POST /api/mcp`) (Slide 10)
 - [ ] Under **MCP API Keys** in Payload Admin, generate (or locate) one API key for **`global-admin@one-poc.example`** and one API key for **`vn-editor@one-poc.example`**. *(Store keys temporarily in shell variables; never commit them or show raw keys in slides!)*
 - [ ] Test **Global Admin** key against the live endpoint:
   ```bash
@@ -202,7 +202,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - [ ] Confirm response shows **only `tenantCount: 1` (`vn`)**, **`pages: 3`**, **`news: 2`** (`overrideAuth` + `overrideAccess: false`).
 - [ ] Optional: swap `https://cms.136.81.119.34.nip.io/api/mcp` for `http://localhost:3001/api/mcp` if testing local fallback.
 
-### Test 12: Rehearsal Cleanup & Post-Demo Teardown (Slide 10)
+### Test 12: Rehearsal Cleanup & Post-Demo Teardown (Slides 11 & 12)
 - [ ] **Before the live demo:** Revert any rehearsal changes:
   - Restore `vn/terminal-guide` back to `_status: draft` / `reviewStatus: in_review` if you published it during Test 7.
   - Undo any temporary `[Preview Check]` text edit from Test 8.

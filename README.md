@@ -4,6 +4,8 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 
 ## Quick Links
 
+- **[Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit)** — Stakeholder business case, live POC screenshots, GCP cost forecast, and migration roadmap.
+- **[Pre-Demo Self-Testing Checklist](./docs/pre-demo-testing-checklist.md)** — Live HTTPS GKE URLs, 12-area dry-run checklist aligned to the 16-slide deck, and executive Q&A cheat sheet.
 - **[Stakeholder Demo Guide & Enterprise Pitch Kit](./docs/stakeholder-demo-and-enterprise-pitch.md)** — Executive summary (27 Drupal sites → 1 Payload monorepo), demo accounts, step-by-step live walkthrough, and MIT OSS vs. Payload Enterprise comparison.
 - **[Primary-Source Architecture Research](./docs/research/payload-cms-poc-architecture.md)** — Verified technical decisions, framework trade-offs, and GCP teardown checklist.
 
@@ -40,6 +42,8 @@ _(Schema note: Production runs versioned Drizzle migrations committed at `apps/c
 - Storefront: `http://localhost:3000/en`
 - Unified Newsroom: `http://localhost:3000/en/newsroom`
 - Local Information Portals: `http://localhost:3000/en/local-information` (e.g., `/en/local-information/vn`, `/ja/local-information/jp`)
+- Contact Us Hub: `http://localhost:3000/en/contact-us`
+- 2-Step Sales Inquiry Wizard: `http://localhost:3000/en/contact-us/contact-our-sales-team`
 
 See [docs/stakeholder-demo-and-enterprise-pitch.md](./docs/stakeholder-demo-and-enterprise-pitch.md) for seeded demo login accounts and the full walkthrough.
 

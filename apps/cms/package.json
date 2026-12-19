@@ -20,6 +20,7 @@
     "@payloadcms/db-postgres": "3.97.0",
     "@payloadcms/next": "3.97.0",
     "@payloadcms/plugin-form-builder": "3.97.0",
+    "@payloadcms/plugin-mcp": "3.97.0",
     "@payloadcms/plugin-multi-tenant": "3.97.0",
     "@payloadcms/richtext-lexical": "3.97.0",
     "@payloadcms/storage-gcs": "3.97.0",
@@ -33,7 +34,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "0.35.6",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

@@ -222,7 +222,9 @@ describe('CMS multi-tenancy & role isolation boundary', () => {
         title: 'Vietnam Local Guide',
         slug: `local-guide-${runId}`,
         tenant: vnTenantId,
-        published: true,
+        reviewStatus: 'draft',
+        _status: 'draft',
+        published: false,
       },
     });
     createdPageIds.push(vnPage.id);
@@ -235,7 +237,9 @@ describe('CMS multi-tenancy & role isolation boundary', () => {
         title: 'Japan Local Guide',
         slug: `local-guide-${runId}`,
         tenant: jpTenantId,
-        published: true,
+        reviewStatus: 'draft',
+        _status: 'draft',
+        published: false,
       },
     });
     createdPageIds.push(jpPage.id);
@@ -272,7 +276,9 @@ describe('CMS multi-tenancy & role isolation boundary', () => {
           title: 'Unauthorized Japan Page',
           slug: `unauth-jp-${runId}`,
           tenant: jpTenantId,
-          published: true,
+          reviewStatus: 'draft',
+          _status: 'draft',
+          published: false,
         },
       }),
     ).rejects.toThrow(/invalid/i);

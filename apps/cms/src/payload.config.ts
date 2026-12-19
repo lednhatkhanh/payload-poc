@@ -9,6 +9,7 @@ import { buildConfig } from 'payload';
 import sharp from 'sharp';
 import type { Config } from '../../../packages/payload-types/src/payload-types.ts';
 import { hasGlobalTenantAccess, isGlobalAdmin } from './access/roles.ts';
+import { AuditLogs } from './collections/AuditLogs.ts';
 import { Media } from './collections/Media.ts';
 import { Navigation } from './collections/Navigation.ts';
 import { News } from './collections/News.ts';
@@ -16,13 +17,17 @@ import { Pages } from './collections/Pages.ts';
 import { SiteSettings } from './collections/SiteSettings.ts';
 import { Tenants } from './collections/Tenants.ts';
 import { Users } from './collections/Users.ts';
+import { buildLivePreviewUrl, resolveAllowedOrigins, resolveCmsServerUrl } from './lib/preview.ts';
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
+import { shippingMcpPlugin } from './plugins/mcp.ts';
+import { canQueueEditorialJobs, notifyEditorialReviewTask } from './workflows/editorialReview.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-const webOrigin = process.env.WEB_URL ?? 'http://localhost:3000';
+const allowedOrigins = resolveAllowedOrigins();
+const cmsServerUrl = resolveCmsServerUrl();
 
 const gcsBucket = process.env.GCS_BUCKET;
 const gcsApiEndpoint = process.env.GCS_API_ENDPOINT;
@@ -37,12 +42,31 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      beforeDashboard: ['@/components/AdminBanner.tsx#AdminBanner'],
+      beforeDashboard: [
+        '@/components/AdminBanner.tsx#AdminBanner',
+        '@/components/PendingReviewsWidget.tsx#PendingReviewsWidget',
+      ],
+    },
+    livePreview: {
+      collections: ['pages', 'news'],
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
+        { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+      url: async ({ collectionConfig, data, locale, req }) =>
+        buildLivePreviewUrl({
+          collectionSlug: collectionConfig?.slug,
+          data,
+          locale: locale.code,
+          req,
+        }),
     },
   },
-  collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation],
-  cors: [webOrigin],
-  csrf: [webOrigin],
+  collections: [Users, Tenants, Media, Pages, News, SiteSettings, Navigation, AuditLogs],
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
+  serverURL: cmsServerUrl,
   db: postgresAdapter({
     afterSchemaInit: [
       ({ extendTable, schema }) => {
@@ -71,6 +95,14 @@ export default buildConfig({
     push: process.env.NODE_ENV !== 'production',
   }),
   editor: lexicalEditor(),
+  jobs: {
+    access: {
+      queue: ({ req }) => canQueueEditorialJobs(req.user),
+      run: ({ req }) => canQueueEditorialJobs(req.user),
+      cancel: ({ req }) => canQueueEditorialJobs(req.user),
+    },
+    tasks: [notifyEditorialReviewTask],
+  },
   localization: {
     locales: [
       { label: 'English', code: 'en' },
@@ -82,6 +114,7 @@ export default buildConfig({
   },
   plugins: [
     shippingFormBuilderPlugin,
+    shippingMcpPlugin,
     multiTenantPlugin<Config>({
       tenantsSlug: 'tenants',
       userHasAccessToAllTenants: hasGlobalTenantAccess,

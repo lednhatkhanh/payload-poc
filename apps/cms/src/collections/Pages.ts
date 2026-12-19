@@ -1,30 +1,42 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { type CollectionConfig, ValidationError } from 'payload';
 import { shippingEmbeddedBlocks, shippingPageBlocks } from '../blocks/index.ts';
+import { createAuditHooks } from '../hooks/auditLog.ts';
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '../hooks/revalidate.ts';
 import { extractRelationId } from '../lib/relations.ts';
+import {
+  createEditorialAfterChangeHook,
+  createEditorialBeforeChangeHook,
+  editorialCreateAccess,
+  editorialReadAccess,
+  editorialReviewFields,
+  editorialUpdateAccess,
+} from '../workflows/editorialReview.ts';
+
+const auditHooks = createAuditHooks('pages');
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'published', 'updatedAt'],
+    defaultColumns: ['title', 'slug', 'reviewStatus', '_status', 'published', 'updatedAt'],
   },
   versions: {
     maxPerDoc: 50,
+    drafts: {
+      autosave: {
+        interval: 800,
+      },
+      schedulePublish: true,
+    },
   },
   access: {
-    read: ({ req }) => {
-      if (req.user) {
-        return true;
-      }
-      return {
-        published: {
-          equals: true,
-        },
-      };
-    },
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
+    read: editorialReadAccess,
+    create: editorialCreateAccess,
+    update: editorialUpdateAccess,
     delete: ({ req }) => Boolean(req.user),
   },
   hooks: {
@@ -70,6 +82,13 @@ export const Pages: CollectionConfig = {
         return data;
       },
     ],
+    beforeChange: [createEditorialBeforeChangeHook('pages')],
+    afterChange: [
+      createEditorialAfterChangeHook('pages'),
+      auditHooks.afterChange,
+      createRevalidateAfterChangeHook('pages'),
+    ],
+    afterDelete: [auditHooks.afterDelete, createRevalidateAfterDeleteHook('pages')],
   },
   fields: [
     {
@@ -111,7 +130,12 @@ export const Pages: CollectionConfig = {
     {
       name: 'published',
       type: 'checkbox',
-      defaultValue: true,
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
     },
+    ...editorialReviewFields,
   ],
 };

@@ -1,5 +1,8 @@
 import type { CollectionConfig } from 'payload';
 import { isGlobalAdmin } from '../access/roles.ts';
+import { createAuditHooks } from '../hooks/auditLog.ts';
+
+const auditHooks = createAuditHooks('tenants');
 
 export const SHIPPING_REGION_OPTIONS = [
   { label: 'Africa', value: 'africa' },
@@ -30,6 +33,10 @@ export const Tenants: CollectionConfig = {
     create: ({ req }) => isGlobalAdmin(req.user),
     update: ({ req }) => isGlobalAdmin(req.user),
     delete: ({ req }) => isGlobalAdmin(req.user),
+  },
+  hooks: {
+    afterChange: [auditHooks.afterChange],
+    afterDelete: [auditHooks.afterDelete],
   },
   fields: [
     {

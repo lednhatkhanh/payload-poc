@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@payloadcms/live-preview-react": "3.97.0",
     "@payloadcms/sdk": "3.97.0",
     "@repo/payload-types": "workspace:*",
     "@repo/ui": "workspace:*",

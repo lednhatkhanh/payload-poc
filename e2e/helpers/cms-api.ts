@@ -79,23 +79,6 @@ export async function cmsCreate(
   collection: string,
   data: Record<string, unknown>,
   options: {
-    locale?: string;
-    token?: string;
-  } = {},
-): Promise<APIResponse> {
-  return request.post(`${CMS_URL}/api/${collection}`, {
-    data,
-    headers: options.token ? authHeaders(options.token) : undefined,
-    params: options.locale ? { locale: options.locale } : undefined,
-  });
-}
-
-export async function cmsUpdate(
-  request: APIRequestContext,
-  collection: string,
-  id: number | string,
-  data: Record<string, unknown>,
-  options: {
     draft?: boolean;
     locale?: string;
     token?: string;
@@ -107,6 +90,35 @@ export async function cmsUpdate(
   }
   if (options.draft) {
     params.draft = true;
+  }
+  return request.post(`${CMS_URL}/api/${collection}`, {
+    data,
+    headers: options.token ? authHeaders(options.token) : undefined,
+    params: Object.keys(params).length > 0 ? params : undefined,
+  });
+}
+
+export async function cmsUpdate(
+  request: APIRequestContext,
+  collection: string,
+  id: number | string,
+  data: Record<string, unknown>,
+  options: {
+    draft?: boolean;
+    locale?: string;
+    publishSpecificLocale?: string;
+    token?: string;
+  } = {},
+): Promise<APIResponse> {
+  const params: Record<string, string | boolean> = {};
+  if (options.locale) {
+    params.locale = options.locale;
+  }
+  if (options.draft) {
+    params.draft = true;
+  }
+  if (options.publishSpecificLocale) {
+    params.publishSpecificLocale = options.publishSpecificLocale;
   }
   return request.patch(`${CMS_URL}/api/${collection}/${id}`, {
     data,

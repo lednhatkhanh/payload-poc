@@ -2,6 +2,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CollectionConfig } from 'payload';
 import {
+  canUpdateLocalizedField,
+  captureRawUpdateDataHook,
   createEditorCreateAccess,
   createEditorOrTranslatorUpdateAccess,
   createTranslatorBeforeChangeGuard,
@@ -33,6 +35,7 @@ export const Media: CollectionConfig = {
       }),
   },
   hooks: {
+    beforeOperation: [captureRawUpdateDataHook('media')],
     beforeChange: [
       createTranslatorBeforeChangeGuard({
         collectionSlug: 'media',
@@ -76,6 +79,9 @@ export const Media: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
       admin: {
         description: 'Accessible alternative text describing the media asset (falls back to en).',
       },
@@ -84,6 +90,9 @@ export const Media: CollectionConfig = {
       name: 'caption',
       type: 'textarea',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
   ],
 };

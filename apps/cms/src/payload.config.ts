@@ -110,6 +110,7 @@ export default buildConfig({
       { label: '日本語', code: 'ja' },
     ],
     defaultLocale: 'en',
+    defaultLocalePublishOption: 'active',
     fallback: true,
   },
   plugins: [

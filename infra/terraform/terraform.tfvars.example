@@ -4,7 +4,7 @@ environment  = "poc"
 region       = "us-central1"
 
 # Shared-core tier on ENTERPRISE edition for low-cost POC demos
-database_version = "POSTGRES_17"
+database_version = "POSTGRES_18"
 database_tier    = "db-f1-micro"
 database_name    = "payload"
 database_user    = "payload_app"

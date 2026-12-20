@@ -31,11 +31,11 @@ variable "database_user" {
 variable "database_version" {
   description = "Cloud SQL PostgreSQL major version."
   type        = string
-  default     = "POSTGRES_17"
+  default     = "POSTGRES_18"
 
   validation {
-    condition     = contains(["POSTGRES_16", "POSTGRES_17"], var.database_version)
-    error_message = "database_version must be POSTGRES_16 or POSTGRES_17."
+    condition     = contains(["POSTGRES_16", "POSTGRES_17", "POSTGRES_18"], var.database_version)
+    error_message = "database_version must be POSTGRES_16, POSTGRES_17, or POSTGRES_18."
   }
 }
 

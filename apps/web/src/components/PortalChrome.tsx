@@ -306,7 +306,7 @@ export function PortalChrome({
             </h2>
             <ul className="flex flex-col gap-2 text-sm text-on-dark-muted">
               <li>Next.js 16 App Router</li>
-              <li>Payload CMS 3.x + PostgreSQL 17</li>
+              <li>Payload CMS 3.x + PostgreSQL 18</li>
               <li>React Aria Accessible Primitives</li>
               <li>Tailwind CSS v4 Design System</li>
             </ul>

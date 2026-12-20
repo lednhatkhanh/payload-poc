@@ -9,7 +9,7 @@ variable "database_user" {
 }
 
 variable "database_version" {
-  description = "Cloud SQL PostgreSQL version (e.g., POSTGRES_17)."
+  description = "Cloud SQL PostgreSQL version (e.g., POSTGRES_18)."
   type        = string
 }
 

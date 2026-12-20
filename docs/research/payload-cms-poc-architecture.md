@@ -189,7 +189,7 @@ Payload 3.x runs inside its own Next.js App Router application (`apps/cms`) via 
 - **Drizzle Integration:** `postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL } })` wraps Drizzle ORM and exposes `payload.db.drizzle`, `payload.db.tables`, `payload.db.enums`, and `payload.db.relations`, plus re-exported Drizzle query helpers at `@payloadcms/db-postgres/drizzle` ([Payload Postgres Docs](https://github.com/payloadcms/payload/blob/v3.90.2/docs/database/postgres.mdx)).
 - **Schema Extensions:** Use `beforeSchemaInit` to register unmanaged Drizzle `pgTable` tables (non-colliding names) and `afterSchemaInit` with `extendTable(...)` to add composite indexes (e.g., `(tenant_id, _status, published_at)` for fast country news feeds).
 - **Migrations Discipline:** `push: true` runs automatically only in dev (`NODE_ENV !== 'production'`). Never mix `push` and `migrate` on the same DB. For staging/GKE production, set `push: false` and run versioned TypeScript/SQL migrations generated with `payload migrate:create` and applied via `payload migrate` in CI/CD or an init job ([Payload Migrations](https://github.com/payloadcms/payload/blob/v3.90.2/docs/database/migrations.mdx)).
-- **Local Docker Dev:** Run Postgres 16/17 in `compose.yaml` (`pgvector` or standard `postgres:17-alpine`) with a dedicated test DB for Vitest.
+- **Local Docker Dev:** Run Postgres 18 in `compose.yaml` (`pgvector` or standard `postgres:18-alpine`) with a dedicated test DB for Vitest.
 
 ### 4.2 Multi-Tenancy: 1 Global + 26 Countries (`@payloadcms/plugin-multi-tenant`)
 

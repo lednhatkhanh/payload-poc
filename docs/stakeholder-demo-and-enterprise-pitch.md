@@ -28,7 +28,7 @@ Container shipping operations currently span **1 Global corporate site + 26 Coun
 ### 2.1 Prerequisites
 - Node.js `>=26.13.1` (see `.node-version`)
 - `pnpm@12.30.1`
-- Docker Desktop / Docker Engine (for PostgreSQL 17 via `compose.yaml`)
+- Docker Desktop / Docker Engine (for PostgreSQL 18 via `compose.yaml`)
 
 ### 2.2 Configure Environment, Start PostgreSQL, Seed & Boot Both Apps
 
@@ -38,7 +38,7 @@ Container shipping operations currently span **1 Global corporate site + 26 Coun
 cp apps/cms/.env.example apps/cms/.env
 cp apps/web/.env.example apps/web/.env
 
-# 2. Start local PostgreSQL 17
+# 2. Start local PostgreSQL 18
 docker compose up -d postgres
 
 # 3. Install workspace dependencies

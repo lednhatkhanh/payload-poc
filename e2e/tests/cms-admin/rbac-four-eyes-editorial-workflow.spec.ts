@@ -187,6 +187,7 @@ test.describe('CMS Admin, 7-Role RBAC & Audit Logs', () => {
   });
 
   test('news-manual-draft-save-locale-publish-and-field-locks', async ({
+    browser,
     cmsUrl,
     loginToCmsAdmin,
     page,
@@ -230,15 +231,20 @@ test.describe('CMS Admin, 7-Role RBAC & Audit Logs', () => {
       newsId = createBody.doc.id;
 
       // 2. vn-translator sees Slug and Title disabled in English; Title enabled in Tiếng Việt
-      await page.context().clearCookies();
-      await loginToCmsAdmin(page, DEMO_USERS.vnTranslator);
-      await page.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=en`);
-      await expect(page.getByLabel(/^Slug/)).toBeDisabled();
-      await expect(page.getByLabel(/^Title/)).toBeDisabled();
+      const translatorContext = await browser.newContext();
+      try {
+        const translatorPage = await translatorContext.newPage();
+        await loginToCmsAdmin(translatorPage, DEMO_USERS.vnTranslator);
+        await translatorPage.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=en`);
+        await expect(translatorPage.getByLabel(/^Slug/)).toBeDisabled();
+        await expect(translatorPage.getByLabel(/^Title/)).toBeDisabled();
 
-      await page.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=vi`);
-      await expect(page.getByLabel(/^Slug/)).toBeDisabled();
-      await expect(page.getByLabel(/^Title/)).toBeEnabled();
+        await translatorPage.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=vi`);
+        await expect(translatorPage.getByLabel(/^Slug/)).toBeDisabled();
+        await expect(translatorPage.getByLabel(/^Title/)).toBeEnabled();
+      } finally {
+        await translatorContext.close();
+      }
 
       // Translator saves a draft vi translation
       const viDraftRes = await cmsUpdate(
@@ -251,12 +257,19 @@ test.describe('CMS Admin, 7-Role RBAC & Audit Logs', () => {
       expect(viDraftRes.status()).toBe(200);
 
       // 3. vn-reviewer sees Title and Slug disabled and "Publish in English" button
-      await page.context().clearCookies();
-      await loginToCmsAdmin(page, DEMO_USERS.vnReviewer);
-      await page.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=en`);
-      await expect(page.getByLabel(/^Title/)).toBeDisabled();
-      await expect(page.getByLabel(/^Slug/)).toBeDisabled();
-      await expect(page.getByRole('button', { name: 'Publish in English' })).toBeVisible();
+      const reviewerContext = await browser.newContext();
+      try {
+        const reviewerPage = await reviewerContext.newPage();
+        await loginToCmsAdmin(reviewerPage, DEMO_USERS.vnReviewer);
+        await reviewerPage.goto(`${cmsUrl}/admin/collections/news/${newsId}?locale=en`);
+        await expect(reviewerPage.getByLabel(/^Title/)).toBeDisabled();
+        await expect(reviewerPage.getByLabel(/^Slug/)).toBeDisabled();
+        await expect(
+          reviewerPage.getByRole('button', { name: 'Publish in English' }),
+        ).toBeVisible();
+      } finally {
+        await reviewerContext.close();
+      }
 
       // Publish only English via API (matching defaultLocalePublishOption: 'active')
       const pubEnRes = await cmsUpdate(
@@ -269,21 +282,27 @@ test.describe('CMS Admin, 7-Role RBAC & Audit Logs', () => {
       expect(pubEnRes.status()).toBe(200);
 
       // Public /vi page falls back to published English (does NOT leak unpublished vi draft)
-      await page.goto(`${webUrl}/vi/local-information/vn/news/${slug}`);
-      await expect(page.getByRole('heading', { level: 1, name: enTitle })).toBeVisible();
+      const publicContext = await browser.newContext();
+      try {
+        const publicPage = await publicContext.newPage();
+        await publicPage.goto(`${webUrl}/vi/local-information/vn/news/${slug}`);
+        await expect(publicPage.getByRole('heading', { level: 1, name: enTitle })).toBeVisible();
 
-      // Explicitly publishing Vietnamese makes the vi translation live
-      const pubViRes = await cmsUpdate(
-        request,
-        'news',
-        newsId,
-        { _status: 'published' },
-        { locale: 'vi', publishSpecificLocale: 'vi', token: vnReviewer.token },
-      );
-      expect(pubViRes.status()).toBe(200);
+        // Explicitly publishing Vietnamese makes the vi translation live
+        const pubViRes = await cmsUpdate(
+          request,
+          'news',
+          newsId,
+          { _status: 'published' },
+          { locale: 'vi', publishSpecificLocale: 'vi', token: vnReviewer.token },
+        );
+        expect(pubViRes.status()).toBe(200);
 
-      await page.goto(`${webUrl}/vi/local-information/vn/news/${slug}`);
-      await expect(page.getByRole('heading', { level: 1, name: viTitle })).toBeVisible();
+        await publicPage.goto(`${webUrl}/vi/local-information/vn/news/${slug}`);
+        await expect(publicPage.getByRole('heading', { level: 1, name: viTitle })).toBeVisible();
+      } finally {
+        await publicContext.close();
+      }
     } finally {
       if (newsId !== null) {
         await cmsDelete(request, 'news', newsId, admin.token);

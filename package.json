@@ -4,16 +4,23 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
-    "check-types": "turbo run check-types",
+    "check-types": "turbo run check-types && tsc --noEmit -p e2e/tsconfig.json",
     "dev": "turbo run dev",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "generate:types": "turbo run generate:types",
     "lint": "oxlint --type-aware",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:e2e": "PLAYWRIGHT_HTML_OPEN=never playwright test --project=read-only --project=cms-and-workflows",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:ui": "playwright test --ui"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@shadcn/lint": "0.2.5",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "26.6.12",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "tsrs": "7.1.0-rc.5",

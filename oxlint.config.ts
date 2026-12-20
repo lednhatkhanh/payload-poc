@@ -42,10 +42,25 @@ export default defineConfig({
     '**/.turbo/**',
     '**/dist/**',
     '.agents/**',
+    'playwright-report/**',
+    'test-results/**',
+    '.playwright-cli/**',
     'apps/cms/src/app/(payload)/admin/importMap.js',
     'packages/payload-types/src/payload-types.ts',
   ],
   overrides: [
+    {
+      files: ['e2e/**/*.ts'],
+      rules: {
+        'vitest/expect-expect': 'off',
+        'vitest/no-conditional-expect': 'off',
+        'vitest/no-conditional-in-test': 'off',
+        'vitest/valid-expect': 'off',
+        'vitest/no-focused-tests': 'off',
+        'vitest/no-disabled-tests': 'off',
+        'vitest/no-identical-title': 'off',
+      },
+    },
     {
       files: ['packages/ui/src/**'],
       rules: {

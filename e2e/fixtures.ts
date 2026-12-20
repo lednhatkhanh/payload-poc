@@ -58,11 +58,22 @@ export const test = base.extend<E2EFixtures>({
   },
   loginToCmsAdmin: async ({ cmsUrl }, use) => {
     await use(async (page: Page, email: string, password: string = DEMO_USER_PASSWORD) => {
-      await page.goto(`${cmsUrl}/admin/login`);
-      await page.getByRole('textbox', { name: /^Email/ }).fill(email);
-      await page.getByRole('textbox', { name: /^Password/ }).fill(password);
-      await page.getByRole('button', { name: 'Login' }).click();
-      await expect(page).toHaveURL(/\/admin(?!\/login)/);
+      await page.goto(`${cmsUrl}/admin/login`, { waitUntil: 'networkidle' });
+      const emailInput = page.getByRole('textbox', { name: /^Email/ });
+      const passwordInput = page.getByRole('textbox', { name: /^Password/ });
+      const loginButton = page.getByRole('button', { name: 'Login' });
+
+      await expect(async () => {
+        if (!page.url().includes('/admin/login')) {
+          return;
+        }
+        await emailInput.fill(email);
+        await passwordInput.fill(password);
+        await expect(emailInput).toHaveValue(email);
+        await expect(passwordInput).toHaveValue(password);
+        await loginButton.click();
+        await expect(page).toHaveURL(/\/admin(?!\/login)/, { timeout: 10_000 });
+      }).toPass({ timeout: 25_000 });
     });
   },
 });

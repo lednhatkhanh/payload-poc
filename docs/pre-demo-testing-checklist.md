@@ -48,7 +48,7 @@
 
 ### Local Fallback Prep (In Case Conference Wi-Fi Drops)
 - [ ] Confirm local Node runtime via `nbox doctor` (expected Node `>=26.13.1`, `pnpm@12.30.1`).
-- [ ] Verify PostgreSQL 17 starts and seed data is loaded idempotently:
+- [ ] Verify PostgreSQL 18 starts and seed data is loaded idempotently:
   ```bash
   docker compose up -d postgres
   pnpm --filter cms seed
@@ -58,7 +58,7 @@
   pnpm dev
   ```
 - [ ] Confirm `apps/cms/.env` and `apps/web/.env` have **matching** `DRAFT_PREVIEW_SECRET` and `REVALIDATION_SECRET` values (required for Live Preview & HMAC cache invalidation).
-- [ ] Optional automated pre-flight (runs Vitest + Playwright E2E against ephemeral Testcontainers PostgreSQL 17):
+- [ ] Optional automated pre-flight (runs Vitest + Playwright E2E against ephemeral Testcontainers PostgreSQL 18):
   ```bash
   pnpm test
   pnpm test:e2e

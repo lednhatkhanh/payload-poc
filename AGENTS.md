@@ -40,7 +40,7 @@
 ### Vitest AI Testing Workflow
 
 - **Supply full context:** Before generating or editing tests, read the target source file and types, existing test files in the same package (`apps/cms/tests/` or `apps/web/tests/`), the package `vitest.config.mts` + `vitest.setup.ts`, real dependency signatures, and `AGENTS.md`.
-- **Be specific about behavior:** Target concrete edge cases, validation/access-control errors, and async contracts (`.resolves` / `.rejects`), using existing Vitest patterns (`describe` blocks, `test.for`, `test.extend`). Avoid over-mocking real boundaries: CMS integration tests spin up an ephemeral `@testcontainers/postgresql` (`postgres:17-alpine`) instance via `apps/cms/vitest.global-setup.ts` (with optional `TEST_DATABASE_URL` override; `compose.yaml` is for local `pnpm dev`), and must always close `payload.destroy()` and `payload.db.pool?.end?.()` in `afterAll`.
+- **Be specific about behavior:** Target concrete edge cases, validation/access-control errors, and async contracts (`.resolves` / `.rejects`), using existing Vitest patterns (`describe` blocks, `test.for`, `test.extend`). Avoid over-mocking real boundaries: CMS integration tests spin up an ephemeral `@testcontainers/postgresql` (`postgres:18-alpine`) instance via `apps/cms/vitest.global-setup.ts` (with optional `TEST_DATABASE_URL` override; `compose.yaml` is for local `pnpm dev`), and must always close `payload.destroy()` and `payload.db.pool?.end?.()` in `afterAll`.
 - **Review generated assertions:** Reject tautological assertions (`toBeDefined()`) or tests that only assert on mock calls instead of observable outputs, database state, or rendered DOM roles/text.
 
 ### Code Quality, Design System & Imports

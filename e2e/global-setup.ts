@@ -216,8 +216,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     if (externalDbUrl) {
       databaseUrl = externalDbUrl;
     } else {
-      console.log('[e2e] Starting PostgreSQL 17 Testcontainer...');
-      container = await new PostgreSqlContainer('postgres:17-alpine')
+      console.log('[e2e] Starting PostgreSQL 18 Testcontainer...');
+      container = await new PostgreSqlContainer('postgres:18-alpine')
         .withDatabase('payload_e2e')
         .withUsername('postgres')
         .withPassword('postgres')

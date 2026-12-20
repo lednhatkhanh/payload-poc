@@ -1,6 +1,6 @@
 # Payload CMS Multi-Tenant Shipping Portal POC
 
-Consolidates **1 Global corporate portal + 26 Country Local Information portals** (replacing 27 legacy Drupal sites and databases) into a single TypeScript monorepo powered by **Payload CMS 3.x**, **Next.js 16**, **PostgreSQL 17**, **React Aria**, and **Tailwind CSS v4**.
+Consolidates **1 Global corporate portal + 26 Country Local Information portals** (replacing 27 legacy Drupal sites and databases) into a single TypeScript monorepo powered by **Payload CMS 3.x**, **Next.js 16**, **PostgreSQL 18**, **React Aria**, and **Tailwind CSS v4**.
 
 ## Quick Links
 
@@ -15,7 +15,7 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 - `apps/web` — Public ONE-inspired shipping storefront (`:3000`) consuming Payload via typed `@payloadcms/sdk`, cross-app Live Preview (`/api/draft`), and HMAC-signed on-demand cache revalidation (`/api/revalidate`).
 - `packages/payload-types` — Generated end-to-end TypeScript types shared between CMS and storefront.
 - `packages/ui` — Accessible React Aria primitives, Tailwind CSS v4 semantic `@theme` tokens, and `cn` utility.
-- `e2e/` & `specs/payload-poc-e2e.plan.md` — 13 Playwright E2E tests backed by ephemeral Testcontainers PostgreSQL 17.
+- `e2e/` & `specs/payload-poc-e2e.plan.md` — 13 Playwright E2E tests backed by ephemeral Testcontainers PostgreSQL 18.
 - `infra/` — Terraform (`infra/terraform/`), Kubernetes Gateway API manifests (`infra/k8s/`), and deploy/two-phase teardown scripts (`infra/scripts/`).
 
 ## Quickstart
@@ -28,7 +28,7 @@ cp apps/cms/.env.example apps/cms/.env
 cp apps/web/.env.example apps/web/.env
 # Set matching DRAFT_PREVIEW_SECRET and REVALIDATION_SECRET values in both .env files
 
-# 2. Start PostgreSQL 17 and install dependencies
+# 2. Start PostgreSQL 18 and install dependencies
 docker compose up -d postgres
 pnpm install --frozen-lockfile
 

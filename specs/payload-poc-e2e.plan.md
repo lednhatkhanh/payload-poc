@@ -2,7 +2,7 @@
 
 ## Application Overview
 
-The ONE Global Shipping Portal POC consolidates 1 Global corporate portal and 26 Country Local Information portals (27 tenants total) on Next.js 16 App Router, Payload CMS 3.x, PostgreSQL 17, React Aria, and Tailwind CSS v4. It supports 3 independent locales (`en`, `vi`, `ja`) with English fallback, a 6-tab Country Portal workspace, a unified Global + Local Newsroom with strict draft privacy, tenant-scoped dynamic forms (including a 2-step Sales Inquiry wizard), 7-role RBAC with strict four-eyes editorial review and translator locale scoping, immutable append-only Audit Logs with PII redaction, cross-app Live Preview & HMAC-signed on-demand revalidation, and a tenant-scoped Payload MCP server (`POST /api/mcp`).
+The ONE Global Shipping Portal POC consolidates 1 Global corporate portal and 26 Country Local Information portals (27 tenants total) on Next.js 16 App Router, Payload CMS 3.x, PostgreSQL 18, React Aria, and Tailwind CSS v4. It supports 3 independent locales (`en`, `vi`, `ja`) with English fallback, a 6-tab Country Portal workspace, a unified Global + Local Newsroom with strict draft privacy, tenant-scoped dynamic forms (including a 2-step Sales Inquiry wizard), 7-role RBAC with strict four-eyes editorial review and translator locale scoping, immutable append-only Audit Logs with PII redaction, cross-app Live Preview & HMAC-signed on-demand revalidation, and a tenant-scoped Payload MCP server (`POST /api/mcp`).
 
 ## Test Scenarios
 

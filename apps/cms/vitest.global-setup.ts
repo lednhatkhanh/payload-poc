@@ -16,7 +16,7 @@ export async function setup(project: TestProject): Promise<() => Promise<void>> 
     return async () => {};
   }
 
-  const container = await new PostgreSqlContainer('postgres:17-alpine')
+  const container = await new PostgreSqlContainer('postgres:18-alpine')
     .withDatabase('payload_test')
     .withUsername('postgres')
     .withPassword('postgres')

@@ -111,20 +111,25 @@ rm -f "${TMP_K8S}"/*.bak
 echo "==> Step 4: Ensure namespace and application secrets"
 kubectl apply -f "${TMP_K8S}/namespace.yaml"
 
-PAYLOAD_SECRET_VALUE="${PAYLOAD_SECRET:-$(openssl rand -hex 32)}"
-DRAFT_PREVIEW_SECRET_VALUE="${DRAFT_PREVIEW_SECRET:-$(openssl rand -hex 32)}"
-REVALIDATION_SECRET_VALUE="${REVALIDATION_SECRET:-$(openssl rand -hex 32)}"
-DATABASE_URL_VALUE="postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}"
+if [ "${FORCE_ROTATE_SECRETS:-false}" != "true" ] && kubectl get secret payload-secrets --namespace "${NAMESPACE}" >/dev/null 2>&1; then
+  echo "Secret 'payload-secrets' already exists in namespace '${NAMESPACE}'; preserving existing values (set FORCE_ROTATE_SECRETS=true to overwrite)."
+else
+  PAYLOAD_SECRET_VALUE="${PAYLOAD_SECRET:-$(openssl rand -hex 32)}"
+  DRAFT_PREVIEW_SECRET_VALUE="${DRAFT_PREVIEW_SECRET:-$(openssl rand -hex 32)}"
+  REVALIDATION_SECRET_VALUE="${REVALIDATION_SECRET:-$(openssl rand -hex 32)}"
+  DATABASE_URL_VALUE="postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}"
 
-kubectl create secret generic payload-secrets \
-  --namespace "${NAMESPACE}" \
-  --from-literal="DATABASE_URL=${DATABASE_URL_VALUE}" \
-  --from-literal="PAYLOAD_SECRET=${PAYLOAD_SECRET_VALUE}" \
-  --from-literal="DRAFT_PREVIEW_SECRET=${DRAFT_PREVIEW_SECRET_VALUE}" \
-  --from-literal="REVALIDATION_SECRET=${REVALIDATION_SECRET_VALUE}" \
-  --dry-run=client -o yaml | kubectl apply -f -
+  kubectl create secret generic payload-secrets \
+    --namespace "${NAMESPACE}" \
+    --from-literal="DATABASE_URL=${DATABASE_URL_VALUE}" \
+    --from-literal="PAYLOAD_SECRET=${PAYLOAD_SECRET_VALUE}" \
+    --from-literal="DRAFT_PREVIEW_SECRET=${DRAFT_PREVIEW_SECRET_VALUE}" \
+    --from-literal="REVALIDATION_SECRET=${REVALIDATION_SECRET_VALUE}" \
+    --dry-run=client -o yaml | kubectl apply -f -
 
-unset DB_PASS DATABASE_URL_VALUE PAYLOAD_SECRET_VALUE DRAFT_PREVIEW_SECRET_VALUE REVALIDATION_SECRET_VALUE
+  unset DATABASE_URL_VALUE PAYLOAD_SECRET_VALUE DRAFT_PREVIEW_SECRET_VALUE REVALIDATION_SECRET_VALUE
+fi
+unset DB_PASS
 
 if [ "${WEB_HOST}" != "REPLACE_WITH_WEB_HOST" ] && [ "${CMS_HOST}" != "REPLACE_WITH_CMS_HOST" ]; then
   if ! gcloud compute ssl-certificates describe "${SSL_CERT_NAME}" --global --project="${PROJECT_ID}" >/dev/null 2>&1; then

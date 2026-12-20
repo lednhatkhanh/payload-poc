@@ -45,7 +45,9 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
   let jpTenantId: number;
   let globalAdminId: number;
   let vnEditorId: number;
+  let vnReviewerId: number;
   let jpEditorId: number;
+  let jpReviewerId: number;
 
   const createdFormIds: number[] = [];
   const createdSubmissionIds: number[] = [];
@@ -107,6 +109,18 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
     });
     vnEditorId = vnEditor.id;
 
+    const vnReviewer = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        email: `forms-vn-reviewer-${runId}@example.com`,
+        password: 'TestPassword123!',
+        name: 'Vietnam Reviewer',
+        tenants: [{ tenant: vnTenantId, roles: ['reviewer'] }],
+      },
+    });
+    vnReviewerId = vnReviewer.id;
+
     const jpEditor = await payload.create({
       collection: 'users',
       overrideAccess: true,
@@ -118,6 +132,18 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       },
     });
     jpEditorId = jpEditor.id;
+
+    const jpReviewer = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        email: `forms-jp-reviewer-${runId}@example.com`,
+        password: 'TestPassword123!',
+        name: 'Japan Reviewer',
+        tenants: [{ tenant: jpTenantId, roles: ['reviewer'] }],
+      },
+    });
+    jpReviewerId = jpReviewer.id;
   });
 
   afterAll(async () => {
@@ -131,7 +157,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
         .delete({ collection: 'forms', id, overrideAccess: true })
         .catch(() => undefined);
     }
-    for (const id of [globalAdminId, vnEditorId, jpEditorId]) {
+    for (const id of [globalAdminId, vnEditorId, vnReviewerId, jpEditorId, jpReviewerId]) {
       if (id) {
         await payload
           .delete({ collection: 'users', id, overrideAccess: true })
@@ -157,6 +183,11 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       id: vnEditorId,
       overrideAccess: true,
     });
+    const vnReviewer = await payload.findByID({
+      collection: 'users',
+      id: vnReviewerId,
+      overrideAccess: true,
+    });
 
     const createdForm = await payload.create({
       collection: 'forms',
@@ -166,7 +197,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       data: {
         tenant: vnTenantId,
         title: 'Vietnam B/L Amendment Request',
-        published: true,
+        published: false,
         submitButtonLabel: 'Submit Request',
         confirmationType: 'message',
         confirmationMessage: richTextMessage('Thank you. Your Vietnam B/L request is received.'),
@@ -187,6 +218,14 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       },
     });
     createdFormIds.push(createdForm.id);
+
+    await payload.update({
+      collection: 'forms',
+      id: createdForm.id,
+      overrideAccess: false,
+      user: vnReviewer,
+      data: { published: true },
+    });
 
     const enBlFieldId = createdForm.fields?.[0]?.id;
     const enEmailFieldId = createdForm.fields?.[1]?.id;
@@ -277,6 +316,29 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       id: vnEditorId,
       overrideAccess: true,
     });
+    const vnReviewer = await payload.findByID({
+      collection: 'users',
+      id: vnReviewerId,
+      overrideAccess: true,
+    });
+
+    // Editor cannot publish a form directly
+    await expect(
+      payload.create({
+        collection: 'forms',
+        locale: 'en',
+        overrideAccess: false,
+        user: vnEditor,
+        data: {
+          tenant: vnTenantId,
+          title: 'Blocked Published Form',
+          published: true,
+          confirmationType: 'message',
+          confirmationMessage: richTextMessage('Blocked.'),
+          fields: [],
+        },
+      }),
+    ).rejects.toThrow(/not allowed|forbidden|cannot/i);
 
     const publishedForm = await payload.create({
       collection: 'forms',
@@ -286,7 +348,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       data: {
         tenant: vnTenantId,
         title: 'Vietnam Customer Inquiry',
-        published: true,
+        published: false,
         submitButtonLabel: 'Send Inquiry',
         confirmationType: 'message',
         confirmationMessage: richTextMessage('Inquiry submitted.'),
@@ -301,6 +363,14 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       },
     });
     createdFormIds.push(publishedForm.id);
+
+    await payload.update({
+      collection: 'forms',
+      id: publishedForm.id,
+      overrideAccess: false,
+      user: vnReviewer,
+      data: { published: true },
+    });
 
     const draftForm = await payload.create({
       collection: 'forms',
@@ -418,9 +488,19 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       id: vnEditorId,
       overrideAccess: true,
     });
+    const vnReviewer = await payload.findByID({
+      collection: 'users',
+      id: vnReviewerId,
+      overrideAccess: true,
+    });
     const jpEditor = await payload.findByID({
       collection: 'users',
       id: jpEditorId,
+      overrideAccess: true,
+    });
+    const jpReviewer = await payload.findByID({
+      collection: 'users',
+      id: jpReviewerId,
       overrideAccess: true,
     });
 
@@ -431,7 +511,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       data: {
         tenant: vnTenantId,
         title: `VN Isolated Form ${runId}`,
-        published: true,
+        published: false,
         submitButtonLabel: 'Submit',
         confirmationType: 'message',
         confirmationMessage: richTextMessage('VN received.'),
@@ -440,6 +520,14 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
     });
     createdFormIds.push(vnForm.id);
 
+    await payload.update({
+      collection: 'forms',
+      id: vnForm.id,
+      overrideAccess: false,
+      user: vnReviewer,
+      data: { published: true },
+    });
+
     const jpForm = await payload.create({
       collection: 'forms',
       overrideAccess: false,
@@ -447,7 +535,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       data: {
         tenant: jpTenantId,
         title: `JP Isolated Form ${runId}`,
-        published: true,
+        published: false,
         submitButtonLabel: 'Submit',
         confirmationType: 'message',
         confirmationMessage: richTextMessage('JP received.'),
@@ -455,6 +543,14 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
       },
     });
     createdFormIds.push(jpForm.id);
+
+    await payload.update({
+      collection: 'forms',
+      id: jpForm.id,
+      overrideAccess: false,
+      user: jpReviewer,
+      data: { published: true },
+    });
 
     const vnSub = await payload.create({
       collection: 'form-submissions',
@@ -476,7 +572,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
     });
     createdSubmissionIds.push(jpSub.id);
 
-    // Vietnam Editor only sees Vietnam form and Vietnam submission
+    // Vietnam Editor only sees Vietnam form and is denied form-submissions
     const vnForms = await payload.find({
       collection: 'forms',
       overrideAccess: false,
@@ -485,13 +581,31 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
     });
     expect(vnForms.docs.map((doc) => doc.id)).toEqual([vnForm.id]);
 
+    await expect(
+      payload.find({
+        collection: 'form-submissions',
+        overrideAccess: false,
+        user: vnEditor,
+        where: { id: { in: [vnSub.id, jpSub.id] } },
+      }),
+    ).rejects.toThrow(/not allowed|forbidden/i);
+
+    // Vietnam Reviewer only sees Vietnam submission; Japan Reviewer only sees Japan submission
     const vnSubs = await payload.find({
       collection: 'form-submissions',
       overrideAccess: false,
-      user: vnEditor,
+      user: vnReviewer,
       where: { id: { in: [vnSub.id, jpSub.id] } },
     });
     expect(vnSubs.docs.map((doc) => doc.id)).toEqual([vnSub.id]);
+
+    const jpSubs = await payload.find({
+      collection: 'form-submissions',
+      overrideAccess: false,
+      user: jpReviewer,
+      where: { id: { in: [vnSub.id, jpSub.id] } },
+    });
+    expect(jpSubs.docs.map((doc) => doc.id)).toEqual([jpSub.id]);
 
     // Vietnam Editor cannot update or delete Japan form or delete Japan submission
     await expect(
@@ -528,7 +642,7 @@ describe('CMS tenant-scoped localized forms & submissions boundary', () => {
           fields: [],
         },
       }),
-    ).rejects.toThrow(/invalid/i);
+    ).rejects.toThrow(/not allowed|forbidden/i);
 
     // Global Admin sees both Vietnam and Japan forms and submissions
     const adminForms = await payload.find({

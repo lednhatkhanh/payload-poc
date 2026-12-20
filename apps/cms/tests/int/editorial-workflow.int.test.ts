@@ -17,10 +17,9 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
 
   let globalAdminId: number;
   let globalReviewerId: number;
-  let vnAdminId: number;
   let vnReviewerId: number;
   let vnEditorId: number;
-  let jpAdminId: number;
+  let jpReviewerId: number;
 
   const createdPageIds: number[] = [];
   const createdNewsIds: number[] = [];
@@ -82,18 +81,6 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     });
     globalReviewerId = globalReviewer.id;
 
-    const vnAdmin = await payload.create({
-      collection: 'users',
-      overrideAccess: true,
-      data: {
-        email: `wf-vn-admin-${runId}@example.com`,
-        password: 'TestPassword123!',
-        name: 'VN Country Admin',
-        tenants: [{ tenant: vnTenantId, roles: ['country-admin'] }],
-      },
-    });
-    vnAdminId = vnAdmin.id;
-
     const vnReviewer = await payload.create({
       collection: 'users',
       overrideAccess: true,
@@ -118,17 +105,17 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     });
     vnEditorId = vnEditor.id;
 
-    const jpAdmin = await payload.create({
+    const jpReviewer = await payload.create({
       collection: 'users',
       overrideAccess: true,
       data: {
-        email: `wf-jp-admin-${runId}@example.com`,
+        email: `wf-jp-reviewer-${runId}@example.com`,
         password: 'TestPassword123!',
-        name: 'JP Country Admin',
-        tenants: [{ tenant: jpTenantId, roles: ['country-admin'] }],
+        name: 'JP Reviewer',
+        tenants: [{ tenant: jpTenantId, roles: ['reviewer'] }],
       },
     });
-    jpAdminId = jpAdmin.id;
+    jpReviewerId = jpReviewer.id;
   });
 
   afterEach(() => {
@@ -152,14 +139,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     for (const id of createdNewsIds) {
       await payload.delete({ collection: 'news', id, overrideAccess: true }).catch(() => undefined);
     }
-    for (const id of [
-      globalAdminId,
-      globalReviewerId,
-      vnAdminId,
-      vnReviewerId,
-      vnEditorId,
-      jpAdminId,
-    ]) {
+    for (const id of [globalAdminId, globalReviewerId, vnReviewerId, vnEditorId, jpReviewerId]) {
       if (id) {
         await payload
           .delete({ collection: 'users', id, overrideAccess: true })
@@ -437,10 +417,10 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     ).rejects.toThrow(/not allowed|forbidden|cannot/i);
   });
 
-  it('enforces tenant boundaries for Country Admins while allowing Global Reviewers and Global Admins cross-tenant review', async () => {
+  it('enforces tenant boundaries for Country Reviewers while allowing Global Reviewers and Global Admins cross-tenant review', async () => {
     const vnEditor = await getUser(vnEditorId);
-    const vnAdmin = await getUser(vnAdminId);
-    const jpAdmin = await getUser(jpAdminId);
+    const vnReviewer = await getUser(vnReviewerId);
+    const jpReviewer = await getUser(jpReviewerId);
     const globalReviewer = await getUser(globalReviewerId);
     const globalAdmin = await getUser(globalAdminId);
 
@@ -459,13 +439,13 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     });
     createdNewsIds.push(vnNews.id);
 
-    // JP Country Admin CANNOT approve VN news
+    // JP Country Reviewer CANNOT approve VN news
     await expect(
       payload.update({
         collection: 'news',
         id: vnNews.id,
         overrideAccess: false,
-        user: jpAdmin,
+        user: jpReviewer,
         data: {
           reviewStatus: 'approved',
           _status: 'published',
@@ -488,21 +468,21 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     expect(reviewedByGlobal.reviewStatus).toBe('changes_requested');
     expect(reviewedByGlobal.reviewedBy).toMatchObject({ id: globalReviewerId });
 
-    // VN Country Admin CAN approve & publish VN news
-    const publishedByVnAdmin = await payload.update({
+    // VN Country Reviewer CAN approve & publish VN news
+    const publishedByVnReviewer = await payload.update({
       collection: 'news',
       id: vnNews.id,
       overrideAccess: false,
-      user: vnAdmin,
+      user: vnReviewer,
       data: {
         reviewStatus: 'approved',
         _status: 'published',
       },
     });
-    expect(publishedByVnAdmin.reviewStatus).toBe('approved');
-    expect(publishedByVnAdmin._status).toBe('published');
-    expect(publishedByVnAdmin.published).toBe(true);
-    expect(publishedByVnAdmin.reviewedBy).toMatchObject({ id: vnAdminId });
+    expect(publishedByVnReviewer.reviewStatus).toBe('approved');
+    expect(publishedByVnReviewer._status).toBe('published');
+    expect(publishedByVnReviewer.published).toBe(true);
+    expect(publishedByVnReviewer.reviewedBy).toMatchObject({ id: vnReviewerId });
 
     // Global Admin CAN move published doc back to draft
     const unpublishedByGlobalAdmin = await payload.update({
@@ -527,7 +507,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     });
 
     const vnEditor = await getUser(vnEditorId);
-    const vnAdmin = await getUser(vnAdminId);
+    const vnReviewer = await getUser(vnReviewerId);
 
     const beforeJobs = await payload.find({
       collection: 'payload-jobs',
@@ -586,7 +566,7 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
       collection: 'pages',
       id: page.id,
       overrideAccess: false,
-      user: vnAdmin,
+      user: vnReviewer,
       data: {
         reviewStatus: 'approved',
         reviewNotes: 'Looks great!',
@@ -633,12 +613,13 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
   });
 
   it('publishes and unpublishes a scheduled document when schedulePublish jobs run', async () => {
-    const vnAdmin = await getUser(vnAdminId);
+    const vnEditor = await getUser(vnEditorId);
+    const vnReviewer = await getUser(vnReviewerId);
 
     const scheduledPage = await payload.create({
       collection: 'pages',
       overrideAccess: false,
-      user: vnAdmin,
+      user: vnEditor,
       draft: true,
       data: {
         tenant: vnTenantId,
@@ -650,17 +631,17 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
     createdPageIds.push(scheduledPage.id);
 
     // Schedule publish via schedulePublishHandler (with past waitUntil for immediate run)
-    const adminReq = await createLocalReq({ user: vnAdmin }, payload);
+    const reviewerReq = await createLocalReq({ user: vnReviewer }, payload);
     const scheduleResult = (await schedulePublishHandler({
       type: 'publish',
       date: new Date(Date.now() - 5_000),
       doc: { relationTo: 'pages', value: String(scheduledPage.id) },
       importMap: payload.importMap,
-      req: adminReq as PayloadRequest,
+      req: reviewerReq as PayloadRequest,
       cookies: new Map(),
       locale: { code: 'en', label: 'English' },
       permissions: {} as never,
-      user: vnAdmin,
+      user: vnReviewer,
     })) as { error?: string; message?: string };
     expect(scheduleResult.error).toBeUndefined();
 
@@ -690,11 +671,11 @@ describe('Free/OSS editorial review workflow & scheduled publishing', () => {
       date: new Date(Date.now() - 5_000),
       doc: { relationTo: 'pages', value: String(scheduledPage.id) },
       importMap: payload.importMap,
-      req: adminReq as PayloadRequest,
+      req: reviewerReq as PayloadRequest,
       cookies: new Map(),
       locale: { code: 'en', label: 'English' },
       permissions: {} as never,
-      user: vnAdmin,
+      user: vnReviewer,
     })) as { error?: string; message?: string };
     expect(unpublishResult.error).toBeUndefined();
 

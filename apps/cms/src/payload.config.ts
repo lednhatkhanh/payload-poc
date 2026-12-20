@@ -133,9 +133,9 @@ export default buildConfig({
             defaultValue: ['editor'],
             saveToJWT: true,
             options: [
-              { label: 'Country Admin', value: 'country-admin' },
-              { label: 'Editor', value: 'editor' },
-              { label: 'Reviewer', value: 'reviewer' },
+              { label: 'Country Editor', value: 'editor' },
+              { label: 'Country Reviewer', value: 'reviewer' },
+              { label: 'Country Translator', value: 'translator' },
             ],
           },
         ],

@@ -196,6 +196,7 @@ type DemoUserSpec = {
   email: string;
   name: string;
   globalRoles?: GlobalRole[];
+  allowedLocales?: SupportedLocale[];
   tenantAssignments?: Array<{
     tenantSlug: string;
     roles: TenantRole[];
@@ -209,14 +210,25 @@ const DEMO_USERS: readonly DemoUserSpec[] = [
     globalRoles: ['global-admin'],
   },
   {
+    email: 'global-editor@one-poc.example',
+    name: 'Global Content Editor',
+    globalRoles: ['global-editor'],
+  },
+  {
     email: 'global-reviewer@one-poc.example',
     name: 'Global Editorial Reviewer',
     globalRoles: ['global-reviewer'],
   },
   {
-    email: 'vn-admin@one-poc.example',
-    name: 'Vietnam Country Admin',
-    tenantAssignments: [{ tenantSlug: 'vn', roles: ['country-admin'] }],
+    email: 'global-translator@one-poc.example',
+    name: 'Global Content Translator',
+    globalRoles: ['global-translator'],
+    allowedLocales: ['vi', 'ja'],
+  },
+  {
+    email: 'vn-reviewer@one-poc.example',
+    name: 'Vietnam Country Reviewer',
+    tenantAssignments: [{ tenantSlug: 'vn', roles: ['reviewer'] }],
   },
   {
     email: 'vn-editor@one-poc.example',
@@ -224,14 +236,26 @@ const DEMO_USERS: readonly DemoUserSpec[] = [
     tenantAssignments: [{ tenantSlug: 'vn', roles: ['editor'] }],
   },
   {
-    email: 'jp-admin@one-poc.example',
-    name: 'Japan Country Admin',
-    tenantAssignments: [{ tenantSlug: 'jp', roles: ['country-admin'] }],
+    email: 'vn-translator@one-poc.example',
+    name: 'Vietnam Country Translator',
+    tenantAssignments: [{ tenantSlug: 'vn', roles: ['translator'] }],
+    allowedLocales: ['vi'],
+  },
+  {
+    email: 'jp-reviewer@one-poc.example',
+    name: 'Japan Country Reviewer',
+    tenantAssignments: [{ tenantSlug: 'jp', roles: ['reviewer'] }],
   },
   {
     email: 'jp-editor@one-poc.example',
     name: 'Japan Country Editor',
     tenantAssignments: [{ tenantSlug: 'jp', roles: ['editor'] }],
+  },
+  {
+    email: 'jp-translator@one-poc.example',
+    name: 'Japan Country Translator',
+    tenantAssignments: [{ tenantSlug: 'jp', roles: ['translator'] }],
+    allowedLocales: ['ja'],
   },
 ];
 
@@ -2417,6 +2441,7 @@ async function ensureDemoUsers(
         password: demoPassword,
         name: spec.name,
         ...(spec.globalRoles ? { globalRoles: spec.globalRoles } : {}),
+        ...(spec.allowedLocales ? { allowedLocales: spec.allowedLocales } : {}),
         ...(tenants.length > 0 ? { tenants } : {}),
       },
     });

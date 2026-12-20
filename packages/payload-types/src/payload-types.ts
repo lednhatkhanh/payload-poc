@@ -170,11 +170,15 @@ export interface PayloadMcpApiKeyAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  globalRoles?: ('global-admin' | 'global-reviewer')[] | null;
+  globalRoles?: ('global-admin' | 'global-editor' | 'global-reviewer' | 'global-translator')[] | null;
+  /**
+   * Languages this user may translate when assigned a Global or Country Translator role.
+   */
+  allowedLocales?: ('en' | 'vi' | 'ja')[] | null;
   tenants?:
     | {
         tenant: number | Tenant;
-        roles: ('country-admin' | 'editor' | 'reviewer')[];
+        roles: ('editor' | 'reviewer' | 'translator')[];
         id?: string | null;
       }[]
     | null;
@@ -1065,6 +1069,7 @@ export interface PayloadMigration {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   globalRoles?: T;
+  allowedLocales?: T;
   tenants?:
     | T
     | {

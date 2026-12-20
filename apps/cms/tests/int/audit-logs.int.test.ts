@@ -63,8 +63,8 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
 
   let globalAdmin: User;
   let globalReviewer: User;
-  let vnAdmin: User;
-  let jpAdmin: User;
+  let vnReviewer: User;
+  let jpReviewer: User;
   let vnEditor: User;
 
   let existingLogId: number;
@@ -126,25 +126,25 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
       },
     });
 
-    vnAdmin = await payload.create({
+    vnReviewer = await payload.create({
       collection: 'users',
       overrideAccess: true,
       data: {
-        email: `audit-vn-admin-${runId}@example.com`,
+        email: `audit-vn-reviewer-${runId}@example.com`,
         password: testPassword,
-        name: 'Audit Vietnam Admin',
-        tenants: [{ tenant: vnTenantId, roles: ['country-admin'] }],
+        name: 'Audit Vietnam Reviewer',
+        tenants: [{ tenant: vnTenantId, roles: ['reviewer'] }],
       },
     });
 
-    jpAdmin = await payload.create({
+    jpReviewer = await payload.create({
       collection: 'users',
       overrideAccess: true,
       data: {
-        email: `audit-jp-admin-${runId}@example.com`,
+        email: `audit-jp-reviewer-${runId}@example.com`,
         password: testPassword,
-        name: 'Audit Japan Admin',
-        tenants: [{ tenant: jpTenantId, roles: ['country-admin'] }],
+        name: 'Audit Japan Reviewer',
+        tenants: [{ tenant: jpTenantId, roles: ['reviewer'] }],
       },
     });
 
@@ -187,7 +187,7 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
     it('denies external create, update, and delete on audit-logs for all roles including Global Admin', async () => {
       const actors: Array<{ label: string; user: User | undefined }> = [
         { label: 'global-admin', user: globalAdmin },
-        { label: 'country-admin', user: vnAdmin },
+        { label: 'country-reviewer', user: vnReviewer },
         { label: 'country-editor', user: vnEditor },
         { label: 'global-reviewer', user: globalReviewer },
         { label: 'anonymous', user: undefined },
@@ -537,7 +537,7 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           title: `VN Audit Form ${runId}`,
           slug: `vn-audit-form-${runId}`,
           tenant: vnTenantId,
-          published: true,
+          published: false,
           confirmationMessage: richTextMessage('Thank you for your submission.'),
           fields: [
             { blockType: 'text', name: 'fullName', label: 'Full Name', required: true },
@@ -554,6 +554,16 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
         id: form.id,
         data: {
           title: `VN Audit Form Updated ${runId}`,
+        },
+      });
+
+      await payload.update({
+        collection: 'forms',
+        overrideAccess: false,
+        user: vnReviewer,
+        id: form.id,
+        data: {
+          published: true,
         },
       });
 
@@ -577,8 +587,18 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
       await payload.delete({
         collection: 'form-submissions',
         overrideAccess: false,
-        user: vnAdmin,
+        user: globalAdmin,
         id: submission.id,
+      });
+
+      await payload.update({
+        collection: 'forms',
+        overrideAccess: false,
+        user: vnReviewer,
+        id: form.id,
+        data: {
+          published: false,
+        },
       });
 
       await payload.delete({
@@ -601,15 +621,12 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
         },
       });
 
-      expect(formLogs.docs.map((log) => log.action).toSorted()).toEqual([
-        'create',
-        'delete',
-        'update',
-      ]);
-      for (const log of formLogs.docs) {
-        expect(log.actor).toBe(vnEditor.id);
-        expect(log.tenant).toBe(vnTenantId);
-      }
+      expect(new Set(formLogs.docs.map((log) => log.action))).toEqual(
+        new Set(['create', 'delete', 'update']),
+      );
+      expect(formLogs.docs.every((log) => log.tenant === vnTenantId)).toBe(true);
+      expect(formLogs.docs.find((log) => log.action === 'create')?.actor).toBe(vnEditor.id);
+      expect(formLogs.docs.find((log) => log.action === 'delete')?.actor).toBe(vnEditor.id);
 
       const submissionLogs = await payload.find({
         collection: 'audit-logs',
@@ -632,8 +649,8 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
       expect(createSubLog.tenant).toBe(vnTenantId);
 
       const deleteSubLog = submissionLogs.docs.find((log) => log.action === 'delete')!;
-      expect(deleteSubLog.actor).toBe(vnAdmin.id);
-      expect(deleteSubLog.actorEmail).toBe(vnAdmin.email);
+      expect(deleteSubLog.actor).toBe(globalAdmin.id);
+      expect(deleteSubLog.actorEmail).toBe(globalAdmin.email);
       expect(deleteSubLog.tenant).toBe(vnTenantId);
 
       for (const log of submissionLogs.docs) {
@@ -721,7 +738,7 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
   });
 
   describe('read access isolation', () => {
-    it('allows Global Admin to read all logs, Country Admins only their tenant, and denies Editors/Reviewers/anonymous', async () => {
+    it('allows Global Admin and Global Reviewer to read all logs, Country Reviewers only their tenant, and denies Editors/anonymous', async () => {
       const vnPage = await payload.create({
         collection: 'pages',
         overrideAccess: true,
@@ -763,10 +780,23 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
       expect(globalPageDocIds).toContain(String(jpPage.id));
       expect(globalVisible.docs.some((log) => log.tenant === null)).toBe(true);
 
+      const globalReviewerVisible = await payload.find({
+        collection: 'audit-logs',
+        overrideAccess: false,
+        user: globalReviewer,
+        depth: 0,
+        limit: 200,
+      });
+      const globalReviewerPageDocIds = globalReviewerVisible.docs
+        .filter((log) => log.targetCollection === 'pages')
+        .map((log) => log.documentId);
+      expect(globalReviewerPageDocIds).toContain(String(vnPage.id));
+      expect(globalReviewerPageDocIds).toContain(String(jpPage.id));
+
       const vnVisible = await payload.find({
         collection: 'audit-logs',
         overrideAccess: false,
-        user: vnAdmin,
+        user: vnReviewer,
         depth: 0,
         limit: 200,
       });
@@ -782,7 +812,7 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
       const jpVisible = await payload.find({
         collection: 'audit-logs',
         overrideAccess: false,
-        user: jpAdmin,
+        user: jpReviewer,
         depth: 0,
         limit: 200,
       });
@@ -800,14 +830,6 @@ describe('CMS append-only audit logs (mutations, logins, redaction & isolation)'
           collection: 'audit-logs',
           overrideAccess: false,
           user: vnEditor,
-        }),
-      ).rejects.toThrow(/not allowed|forbidden/i);
-
-      await expect(
-        payload.find({
-          collection: 'audit-logs',
-          overrideAccess: false,
-          user: globalReviewer,
         }),
       ).rejects.toThrow(/not allowed|forbidden/i);
 

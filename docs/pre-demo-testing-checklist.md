@@ -65,14 +65,18 @@
 
 Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `DEMO_USER_PASSWORD`).
 
-| Role | Email | Tenant Scope | What to Verify |
-| :--- | :--- | :--- | :--- |
-| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants | Full CRUD, 27 tenants, 16 pages, 15 news, 10 media, 8 forms, all Audit Logs, global MCP key |
-| **Global Reviewer** | `global-reviewer@one-poc.example` | All 27 tenants | Can review/approve/publish across regions; sees `PendingReviewsWidget` |
-| **Country Admin (VN)** | `vn-admin@one-poc.example` | `vn` only | Full Vietnam CRUD, approve/publish `vn` docs, `vn`-only Audit Logs, sees `vn` form submissions |
-| **Country Editor (VN)** | `vn-editor@one-poc.example` | `vn` only | Only 3 pages, 2 news, 1 form; can submit `in_review`; **blocked (`403`)** from publishing; no Audit Log access |
-| **Country Admin (JP)** | `jp-admin@one-poc.example` | `jp` only | Full Japan CRUD, approve/publish `jp` docs, `jp`-only Audit Logs; **cannot see** `vn` submissions |
-| **Country Editor (JP)** | `jp-editor@one-poc.example` | `jp` only | Only `jp` docs; blocked from publishing or viewing other countries |
+| Role | Email | Tenant Scope | Locales | What to Verify |
+| :--- | :--- | :--- | :--- | :--- |
+| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants | All | Full CRUD, 27 tenants, 16 pages, 15 news, 10 media, 8 forms, all Audit Logs, global MCP key |
+| **Global Editor** | `global-editor@one-poc.example` | All 27 tenants | All | Draft authoring across all tenants; delete unpublished drafts only; **blocked (`403`)** from publishing |
+| **Global Reviewer** | `global-reviewer@one-poc.example` | All 27 tenants | Review only | Strict four-eyes review/approve/publish across regions; Audit Logs & Form Submissions; **cannot create/edit content** |
+| **Global Translator** | `global-translator@one-poc.example` | All 27 tenants | `vi`, `ja` | Localized fields only across all tenants; **blocked (`403`)** on `en`, structural fields, create/delete, publish |
+| **Country Reviewer (VN)** | `vn-reviewer@one-poc.example` | `vn` only | Review only | Approve/publish `vn` docs, `vn`-only Audit Logs & Form Submissions; strict four-eyes |
+| **Country Editor (VN)** | `vn-editor@one-poc.example` | `vn` only | All | Only 3 pages, 2 news, 1 form; can submit `in_review`; **blocked (`403`)** from publishing; no Audit Log access |
+| **Country Translator (VN)** | `vn-translator@one-poc.example` | `vn` only | `vi` | Localized fields only in `vi` on `vn`; **blocked (`403`)** on `en`/`ja` and other tenants |
+| **Country Reviewer (JP)** | `jp-reviewer@one-poc.example` | `jp` only | Review only | Approve/publish `jp` docs, `jp`-only Audit Logs & Form Submissions; **cannot see** `vn` submissions |
+| **Country Editor (JP)** | `jp-editor@one-poc.example` | `jp` only | All | Only `jp` docs; blocked from publishing or viewing other countries |
+| **Country Translator (JP)** | `jp-translator@one-poc.example` | `jp` only | `ja` | Localized fields only in `ja` on `jp`; **blocked (`403`)** on `en`/`vi` and other tenants |
 
 ---
 
@@ -123,7 +127,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - **15** News articles (12 published + 3 non-published drafts)
   - **10** Media assets (real maritime photos in GCS)
   - **8** Forms (`global-inquiry`, `contact-our-sales-team`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`)
-  - **6** Demo Users
+  - **10** Demo Users
 - [ ] Sign in as **`vn-editor@one-poc.example`** (Window B) and verify **only Vietnam (`vn`)** records appear:
   - **3** Pages (`home`, `terminal-guide`, `tet-holiday-cutoffs-2027`)
   - **2** News articles (`vn-cat-lai-export-cutoff-update`, `vn-thc-tariff-adjustment-2027`)
@@ -132,14 +136,14 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Optionally sign in as `jp-editor@one-poc.example` to confirm Japan-only isolation.
 
 ### Test 7: Editorial Review Workflow & Scheduled Publishing (Slide 9)
-- [ ] As **`global-admin`** or **`vn-admin`**, inspect the Dashboard **`PendingReviewsWidget`** (`beforeDashboard` widget) and confirm pending items are surfaced.
+- [ ] As **`global-admin`** or **`vn-reviewer`**, inspect the Dashboard **`PendingReviewsWidget`** (`beforeDashboard` widget) and confirm pending items are surfaced.
 - [ ] As **`vn-editor`**, open **`Cat Lai & CMIT Terminal Guide`** (`slug: terminal-guide`, `reviewStatus: in_review`) and **`Lunar New Year 2027 Export Cut-offs`** (`slug: tet-holiday-cutoffs-2027`, `reviewStatus: changes_requested`, note reviewer feedback about Hai Phong Lach Huyen terminal closing times).
 - [ ] Attempt to set `_status: published` or `reviewStatus: approved` as **`vn-editor`** — confirm it is **blocked server-side with `403`**.
-- [ ] As **`vn-admin`** or **`global-reviewer`**, test approving/publishing `terminal-guide` **or** scheduling a future publish time (remember to **revert** it back to `in_review` / unpublished draft after your rehearsal — see Test 12!).
+- [ ] As **`vn-reviewer`** or **`global-reviewer`**, test approving/publishing `terminal-guide` **or** scheduling a future publish time (remember to **revert** it back to `in_review` / unpublished draft after your rehearsal — see Test 12!).
 - [ ] Confirm `reviewedBy` and `reviewedAt` are stamped automatically and a `notifyEditorialReview` job is queued in Payload's Jobs Queue.
 
 ### Test 8: Cross-App Live Preview & Signed On-Demand Revalidation (Slide 9)
-- [ ] As `global-admin` or `vn-admin`, open `vn/home` (or `global/home`) and click **Live Preview**.
+- [ ] As `global-admin` or `vn-reviewer`, open `vn/home` (or `global/home`) and click **Live Preview**.
 - [ ] Verify the storefront loads inside the CMS Admin iframe (CSP `frame-ancestors` allows it) via `/api/draft`.
 - [ ] Toggle between all 3 configured breakpoints: **Mobile (`375×667`)**, **Tablet (`768×1024`)**, and **Desktop (`1440×900`)**.
 - [ ] Edit a draft title/summary in the sidebar without publishing and confirm the preview iframe refreshes live via `<RefreshRouteOnSave />`.
@@ -151,8 +155,8 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - Global Sales & English examples: `contact-our-sales-team`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`
 - [ ] Open `/en/contact-us` to verify Customer Service vs. Sales routing cards and the searchable Local Offices directory, then click through to **`/en/contact-us/contact-our-sales-team`** to walk through the **2-step Sales Team inquiry wizard** (`How can we help?` → `Contact Information`).
 - [ ] Submit a test B/L amendment via **`vn-bl-amendment`** on the Vietnam portal and confirm React Aria client/server validation works.
-- [ ] Inspect **Form Submissions** as **`vn-admin@one-poc.example`** (or `global-admin`) and verify the new submission is stamped with **`tenant = vn`** (derived server-side via `stampSubmissionTenantFromForm`, not trusted from the client payload).
-- [ ] Sign in as **`jp-admin@one-poc.example`** and confirm Vietnam's submission is **completely hidden**.
+- [ ] Inspect **Form Submissions** as **`vn-reviewer@one-poc.example`** (or `global-admin`) and verify the new submission is stamped with **`tenant = vn`** (derived server-side via `stampSubmissionTenantFromForm`, not trusted from the client payload).
+- [ ] Sign in as **`jp-reviewer@one-poc.example`** and confirm Vietnam's submission is **completely hidden**.
 
 ### Test 10: Immutable Append-Only Audit Logs & Redaction (Slide 9)
 - [ ] As **`global-admin@one-poc.example`**, open `/admin/collections/audit-logs`.
@@ -160,7 +164,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Open a `users` login/mutation entry and confirm sensitive keys (`password`, `salt`, `hash`, `token`, `apiKey`) are **stripped/omitted** from `metadata`.
 - [ ] Open the `form-submissions` audit entry from Test 9 and confirm `submissionData` PII values are replaced with **`'[REDACTED]'`**.
 - [ ] Confirm **Create**, **Edit**, and **Delete** controls are absent / denied (`create: false`, `update: false`, `delete: false`).
-- [ ] Verify **`vn-admin@one-poc.example`** sees **only `vn` Audit Logs**, and **`vn-editor@one-poc.example`** is **denied access** to Audit Logs entirely.
+- [ ] Verify **`vn-reviewer@one-poc.example`** sees **only `vn` Audit Logs**, and **`vn-editor@one-poc.example`** is **denied access** to Audit Logs entirely.
 
 ### Test 11: Tenant-Scoped Payload MCP Server (`POST /api/mcp`) (Slide 10)
 - [ ] Under **MCP API Keys** in Payload Admin, generate (or locate) one API key for **`global-admin@one-poc.example`** and one API key for **`vn-editor@one-poc.example`**. *(Store keys temporarily in shell variables; never commit them or show raw keys in slides!)*

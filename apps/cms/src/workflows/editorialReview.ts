@@ -8,10 +8,23 @@ import {
   type Where,
 } from 'payload';
 import {
+  assertOnlyAllowedFieldsChanged,
+  assertOnlyLocalizedFieldsChanged,
+  hasAnyLocalizedFieldChanged,
+} from '../access/guards.ts';
+import {
+  buildTenantScopedAccess,
+  canEditTenant,
   canReviewTenant,
-  getUserReviewableTenantIds,
-  hasGlobalTenantAccess,
-  isCountryEditorOnly,
+  canTranslateLocale,
+  canTranslateTenant,
+  getEditableTenantIds,
+  getReviewableTenantIds,
+  isGlobalAdmin,
+  isGlobalEditor,
+  isGlobalReviewer,
+  isTranslatorOnly,
+  isUserWithRoles,
 } from '../access/roles.ts';
 import { extractRelationId } from '../lib/relations.ts';
 
@@ -107,6 +120,13 @@ function isPublishOrReviewAction(data: Record<string, unknown> | undefined): boo
   );
 }
 
+function isPublishUpdateAction(data: Record<string, unknown> | undefined): boolean {
+  if (!data) {
+    return false;
+  }
+  return data._status === 'published' || (data.published === true && data._status !== 'draft');
+}
+
 /**
  * Public reads only return documents that are both `_status: 'published'` and `published: true`.
  */
@@ -121,15 +141,34 @@ export const editorialReadAccess: Access = ({ req }) => {
 };
 
 /**
- * Blocks Country Editors from creating already-published or reviewer-approved documents.
+ * Allows only Admins and Editors to create `pages` or `news`.
+ * Blocks publishing/approving at creation time unless the user also holds review permissions.
  */
 export const editorialCreateAccess: Access = ({ req, data }) => {
-  if (!req.user) {
+  if (!isUserWithRoles(req.user)) {
     return false;
   }
-  if (isPublishOrReviewAction(data as Record<string, unknown> | undefined)) {
-    const tenantId = extractRelationId((data as { tenant?: unknown } | undefined)?.tenant);
-    return canReviewTenant(req.user, tenantId);
+  if (isGlobalAdmin(req.user)) {
+    return true;
+  }
+
+  const record = data as Record<string, unknown> | undefined;
+  const tenantId = extractRelationId(record?.tenant);
+  const needsReview = isPublishOrReviewAction(record);
+
+  if (tenantId !== null) {
+    if (!canEditTenant(req.user, tenantId)) {
+      return false;
+    }
+    return needsReview ? canReviewTenant(req.user, tenantId) : true;
+  }
+
+  const canCreateAny = isGlobalEditor(req.user) || getEditableTenantIds(req.user).length > 0;
+  if (!canCreateAny) {
+    return false;
+  }
+  if (needsReview) {
+    return isGlobalReviewer(req.user) || getReviewableTenantIds(req.user).length > 0;
   }
   return true;
 };
@@ -137,59 +176,149 @@ export const editorialCreateAccess: Access = ({ req, data }) => {
 /**
  * Restricts publishing, approving, requesting changes, and scheduled publishing
  * (`schedulePublishHandler` evaluates `docAccessOperation` with `{ _status: 'published' }`)
- * to Global Reviewers/Admins and tenant Country Admins/Reviewers.
+ * to Global Admins/Reviewers and tenant Country Reviewers.
+ * Non-publish updates are allowed for Editors, Reviewers, and Translators in scope;
+ * translator-only writes fail fast on disallowed locales.
  */
 export const editorialUpdateAccess: Access = ({ req, data }) => {
-  if (!req.user) {
+  if (!isUserWithRoles(req.user)) {
     return false;
   }
-  if (!isPublishOrReviewAction(data as Record<string, unknown> | undefined)) {
+  if (isGlobalAdmin(req.user)) {
     return true;
   }
-  if (hasGlobalTenantAccess(req.user)) {
-    return true;
+
+  const record = data as Record<string, unknown> | undefined;
+  if (isPublishUpdateAction(record)) {
+    if (isGlobalReviewer(req.user)) {
+      return true;
+    }
+    const reviewableTenantIds = getReviewableTenantIds(req.user);
+    if (reviewableTenantIds.length === 0) {
+      return false;
+    }
+    return {
+      tenant: {
+        in: reviewableTenantIds,
+      },
+    };
   }
-  const reviewableTenantIds = getUserReviewableTenantIds(req.user);
-  if (reviewableTenantIds.length === 0) {
+
+  if (
+    isTranslatorOnly(req.user) &&
+    record !== undefined &&
+    !canTranslateLocale(req.user, req.locale)
+  ) {
     return false;
+  }
+
+  return buildTenantScopedAccess(req.user, {
+    allowGlobalRoles: ['global-editor', 'global-reviewer', 'global-translator'],
+    allowTenantRoles: ['editor', 'reviewer', 'translator'],
+  });
+};
+
+/**
+ * Allows Admins and Reviewers to delete any document in scope; Editors may delete only
+ * unpublished drafts in scope; Translators cannot delete documents.
+ */
+export const editorialDeleteAccess: Access = ({ req }) => {
+  if (!isUserWithRoles(req.user)) {
+    return false;
+  }
+  if (isGlobalAdmin(req.user) || isGlobalReviewer(req.user)) {
+    return true;
+  }
+
+  const clauses: Where[] = [];
+  const reviewableTenantIds = getReviewableTenantIds(req.user);
+  if (reviewableTenantIds.length > 0) {
+    clauses.push({
+      tenant: {
+        in: reviewableTenantIds,
+      },
+    });
+  }
+
+  if (isGlobalEditor(req.user)) {
+    clauses.push({
+      and: [{ _status: { not_equals: 'published' } }, { published: { equals: false } }],
+    });
+  } else {
+    const editableTenantIds = getEditableTenantIds(req.user);
+    if (editableTenantIds.length > 0) {
+      clauses.push({
+        and: [
+          { tenant: { in: editableTenantIds } },
+          { _status: { not_equals: 'published' } },
+          { published: { equals: false } },
+        ],
+      });
+    }
+  }
+
+  if (clauses.length === 0) {
+    return false;
+  }
+  if (clauses.length === 1) {
+    return clauses[0]!;
   }
   return {
-    tenant: {
-      in: reviewableTenantIds,
-    },
+    or: clauses,
   };
 };
 
 /**
- * Restricts direct user job queueing (e.g. `schedulePublish`) to Global Reviewers/Admins
- * and users who hold `country-admin` or `reviewer` on at least one tenant.
+ * Restricts direct user job queueing (e.g. `schedulePublish`) to Global Admins/Reviewers
+ * and users who hold `reviewer` on at least one tenant.
  */
-export function canQueueEditorialJobs(user: Parameters<typeof hasGlobalTenantAccess>[0]): boolean {
-  if (!user) {
+export function canQueueEditorialJobs(user: Parameters<typeof isUserWithRoles>[0]): boolean {
+  if (!isUserWithRoles(user)) {
     return false;
   }
-  return hasGlobalTenantAccess(user) || getUserReviewableTenantIds(user).length > 0;
+  return isGlobalAdmin(user) || isGlobalReviewer(user) || getReviewableTenantIds(user).length > 0;
 }
 
-function assertEditorTransitionAllowed(
+function assertNonReviewerTransitionAllowed(
   previousStatus: ReviewStatus,
   nextStatus: ReviewStatus,
   operation: 'create' | 'update',
   requestedDocStatus: unknown,
   requestedPublishedFlag: unknown,
+  originalDocStatus: string | undefined,
 ): void {
-  if (requestedDocStatus === 'published' || requestedPublishedFlag === true) {
+  const tryingToPublish =
+    requestedDocStatus === 'published' ||
+    (requestedPublishedFlag === true && (operation === 'create' || requestedDocStatus !== 'draft'));
+
+  if (tryingToPublish) {
     throw new APIError(
-      'Country editors cannot publish content or schedule publication directly. Submit for review instead.',
+      'Forbidden: only Reviewers and Admins can publish content or schedule publication.',
       403,
       undefined,
       true,
     );
   }
 
-  if (nextStatus === 'approved' || nextStatus === 'changes_requested') {
+  if (
+    operation === 'update' &&
+    originalDocStatus === 'published' &&
+    requestedDocStatus !== 'draft'
+  ) {
     throw new APIError(
-      `Country editors cannot set reviewStatus to "${nextStatus}".`,
+      'Editors and translators cannot modify a live published version directly. Save changes as a draft for review.',
+      403,
+      undefined,
+      true,
+    );
+  }
+
+  if (
+    (operation === 'create' || nextStatus !== previousStatus) &&
+    (nextStatus === 'approved' || nextStatus === 'changes_requested')
+  ) {
+    throw new APIError(
+      `Forbidden: only Reviewers and Admins can set reviewStatus to "${nextStatus}".`,
       403,
       undefined,
       true,
@@ -198,11 +327,15 @@ function assertEditorTransitionAllowed(
 
   if (operation === 'update' && nextStatus !== previousStatus) {
     const canSubmitForReview =
-      (previousStatus === 'draft' || previousStatus === 'changes_requested') &&
+      (previousStatus === 'draft' ||
+        previousStatus === 'changes_requested' ||
+        previousStatus === 'approved') &&
       nextStatus === 'in_review';
-    if (!canSubmitForReview) {
+    const canResetToDraft =
+      (previousStatus === 'approved' || previousStatus === 'in_review') && nextStatus === 'draft';
+    if (!canSubmitForReview && !canResetToDraft) {
       throw new APIError(
-        `Country editors cannot transition reviewStatus from "${previousStatus}" to "${nextStatus}".`,
+        `Cannot transition reviewStatus from "${previousStatus}" to "${nextStatus}" without reviewer permissions.`,
         403,
         undefined,
         true,
@@ -213,22 +346,40 @@ function assertEditorTransitionAllowed(
 
 /**
  * Creates a `beforeChange` hook enforcing role-based editorial review transitions,
- * stamping `reviewedBy`/`reviewedAt` on reviewer decisions, and syncing the legacy
- * `published` boolean from `_status === 'published'`.
+ * strict four-eyes reviewer restrictions, translator `allowedLocales` + localized-only
+ * field diffs, `reviewedBy`/`reviewedAt` stamping, and `published` boolean syncing.
  */
 export function createEditorialBeforeChangeHook(
   collectionSlug: 'pages' | 'news',
 ): CollectionBeforeChangeHook {
+  const reviewerAllowedFields = new Set<string>([
+    'reviewStatus',
+    'reviewNotes',
+    '_status',
+    'published',
+    'reviewedBy',
+    'reviewedAt',
+    ...(collectionSlug === 'news' ? ['publishedAt'] : []),
+  ]);
+
+  const translatorAllowedFields = new Set<string>([
+    'reviewStatus',
+    '_status',
+    'published',
+    'reviewedBy',
+    'reviewedAt',
+  ]);
+
   return ({ data, originalDoc, operation, req }) => {
     const original = originalDoc as
-      | {
+      | ({
           _status?: string;
           published?: boolean;
           reviewStatus?: ReviewStatus;
           reviewedAt?: string | null;
           reviewedBy?: unknown;
           tenant?: unknown;
-        }
+        } & Record<string, unknown>)
       | undefined;
 
     const tenantId = extractRelationId(data.tenant ?? original?.tenant);
@@ -236,26 +387,101 @@ export function createEditorialBeforeChangeHook(
     const nextStatus: ReviewStatus =
       (data.reviewStatus as ReviewStatus | undefined) ?? previousStatus;
 
-    if (req.user) {
+    if (req.user && isUserWithRoles(req.user)) {
+      const admin = isGlobalAdmin(req.user);
+      const canEdit = canEditTenant(req.user, tenantId);
       const canReview = canReviewTenant(req.user, tenantId);
-      if (!canReview || isCountryEditorOnly(req.user, tenantId)) {
-        assertEditorTransitionAllowed(
-          previousStatus,
-          nextStatus,
-          operation,
-          data._status,
-          data.published,
-        );
+      const canTranslate = canTranslateTenant(req.user, tenantId);
 
-        // Prevent editors from spoofing review audit metadata.
+      if (!admin) {
         if (operation === 'create') {
-          data.reviewedBy = null;
-          data.reviewedAt = null;
+          if (!canEdit) {
+            throw new APIError(
+              'Only Admins and Editors can create pages or news.',
+              403,
+              undefined,
+              true,
+            );
+          }
+          if (!canReview) {
+            assertNonReviewerTransitionAllowed(
+              previousStatus,
+              nextStatus,
+              operation,
+              data._status,
+              data.published,
+              original?._status,
+            );
+            data.reviewedBy = null;
+            data.reviewedAt = null;
+          }
         } else {
-          data.reviewedBy = extractRelationId(original?.reviewedBy);
-          data.reviewedAt = original?.reviewedAt ?? null;
+          if (!canEdit && !canReview && !canTranslate) {
+            throw new APIError(
+              'You do not have permission to update this document.',
+              403,
+              undefined,
+              true,
+            );
+          }
+
+          if (!canReview) {
+            assertNonReviewerTransitionAllowed(
+              previousStatus,
+              nextStatus,
+              operation,
+              data._status,
+              data.published,
+              original?._status,
+            );
+            data.reviewedBy = extractRelationId(original?.reviewedBy);
+            data.reviewedAt = original?.reviewedAt ?? null;
+          }
+
+          const collectionConfig = req.payload.collections[collectionSlug]?.config;
+
+          if (canReview && !canEdit && !canTranslate && collectionConfig) {
+            assertOnlyAllowedFieldsChanged({
+              allowedTopLevelFields: reviewerAllowedFields,
+              data,
+              errorMessage: `Reviewers may only update review and publication fields on ${collectionSlug}.`,
+              fields: collectionConfig.fields,
+              originalDoc: original,
+            });
+          } else if (canTranslate && !canEdit && collectionConfig) {
+            assertOnlyLocalizedFieldsChanged({
+              allowedNonLocalizedFields: canReview
+                ? reviewerAllowedFields
+                : translatorAllowedFields,
+              data,
+              errorMessage: `Translators may only update localized fields on ${collectionSlug}.`,
+              fields: collectionConfig.fields,
+              originalDoc: original,
+            });
+
+            if (
+              !canReview ||
+              hasAnyLocalizedFieldChanged({
+                data,
+                fields: collectionConfig.fields,
+                originalDoc: original,
+              })
+            ) {
+              if (!canTranslateLocale(req.user, req.locale)) {
+                throw new APIError(
+                  'Translators may only update their assigned locales.',
+                  403,
+                  undefined,
+                  true,
+                );
+              }
+            }
+          }
         }
-      } else if (
+      }
+
+      if (
+        (admin || canReview) &&
         nextStatus !== previousStatus &&
         (nextStatus === 'changes_requested' || nextStatus === 'approved')
       ) {

@@ -35,7 +35,9 @@ RUN rm -f /app/apps/cms/.next/standalone/apps/cms/.env \
 # Includes `payload`, `tsx`, and workspace source for one-off `payload migrate` Jobs.
 FROM build AS migrate
 ENV NODE_ENV=production
+ENV HOME=/tmp
 WORKDIR /app/apps/cms
+USER node
 CMD ["./node_modules/.bin/payload", "migrate"]
 
 FROM node:26-slim AS runtime

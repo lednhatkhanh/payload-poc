@@ -13,8 +13,11 @@ test.describe('Storefront & Navigation', () => {
 
     const heroImage = page.locator('main section').first().locator('img').first();
     await expect(heroImage).toBeVisible();
-    const heroNaturalWidth = await heroImage.evaluate((img: HTMLImageElement) => img.naturalWidth);
-    expect(heroNaturalWidth).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        heroImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
 
     // 2. Inspect the primary navigation bar for duplicate links
     const primaryNav = page.getByRole('navigation', { name: 'Primary' });

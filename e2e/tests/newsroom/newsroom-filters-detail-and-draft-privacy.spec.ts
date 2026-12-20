@@ -56,8 +56,11 @@ test.describe('Unified Newsroom', () => {
     const articleImage = page.locator('article img').first();
     if ((await articleImage.count()) > 0) {
       await expect(articleImage).toBeVisible();
-      const naturalWidth = await articleImage.evaluate((img: HTMLImageElement) => img.naturalWidth);
-      expect(naturalWidth).toBeGreaterThan(0);
+      await expect
+        .poll(() =>
+          articleImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+        )
+        .toBe(true);
     }
     await page.getByRole('link', { name: /Back to Newsroom/i }).click();
     await expect(page).toHaveURL(/\/en\/newsroom$/);

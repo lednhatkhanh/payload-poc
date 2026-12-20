@@ -11,10 +11,11 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 
 ## Monorepo Layout
 
-- `apps/cms` — Payload CMS 3.x + Next.js App Router (`:3001`), multi-tenancy, localization (`en`/`vi`/`ja`), editorial workflow, audit logs, form builder, GCS media, and MCP server (`POST /api/mcp`).
+- `apps/cms` — Payload CMS 3.x + Next.js App Router (`:3001`), multi-tenancy, 7-role RBAC with strict four-eyes review and role-locked Admin UI fields, localization (`en`/`vi`/`ja`) with per-locale publishing (`defaultLocalePublishOption: 'active'`) and English fallback, explicit manual **Save Draft** (`autosave: false`), audit logs, form builder, GCS media, and MCP server (`POST /api/mcp`).
 - `apps/web` — Public ONE-inspired shipping storefront (`:3000`) consuming Payload via typed `@payloadcms/sdk`, cross-app Live Preview (`/api/draft`), and HMAC-signed on-demand cache revalidation (`/api/revalidate`).
 - `packages/payload-types` — Generated end-to-end TypeScript types shared between CMS and storefront.
 - `packages/ui` — Accessible React Aria primitives, Tailwind CSS v4 semantic `@theme` tokens, and `cn` utility.
+- `e2e/` & `specs/payload-poc-e2e.plan.md` — 13 Playwright E2E tests backed by ephemeral Testcontainers PostgreSQL 17.
 - `infra/` — Terraform (`infra/terraform/`), Kubernetes Gateway API manifests (`infra/k8s/`), and deploy/two-phase teardown scripts (`infra/scripts/`).
 
 ## Quickstart
@@ -53,6 +54,6 @@ See [docs/stakeholder-demo-and-enterprise-pitch.md](./docs/stakeholder-demo-and-
 pnpm format:check
 pnpm check-types
 pnpm lint
-pnpm --filter web test
-pnpm --filter cms test
+pnpm test
+pnpm test:e2e
 ```

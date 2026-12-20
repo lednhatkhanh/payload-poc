@@ -1,5 +1,8 @@
 import type { CollectionConfig } from 'payload';
 import {
+  canUpdateLocalizedField,
+  canUpdateNonLocalizedField,
+  captureRawUpdateDataHook,
   createEditorCreateAccess,
   createEditorOrTranslatorUpdateAccess,
   createTranslatorBeforeChangeGuard,
@@ -19,6 +22,7 @@ export const SiteSettings: CollectionConfig = {
     delete: ({ req }) => isGlobalAdmin(req.user),
   },
   hooks: {
+    beforeOperation: [captureRawUpdateDataHook('site-settings')],
     beforeChange: [
       createTranslatorBeforeChangeGuard({
         collectionSlug: 'site-settings',
@@ -31,34 +35,55 @@ export const SiteSettings: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'tagline',
       type: 'text',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'supportEmail',
       type: 'email',
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
     },
     {
       name: 'supportPhone',
       type: 'text',
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
     },
     {
       name: 'officeHours',
       type: 'text',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'announcementBanner',
       type: 'text',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'logo',
       type: 'upload',
       relationTo: 'media',
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
       admin: {
         description: 'Tenant brand mark rendered in the portal header.',
       },
@@ -67,6 +92,9 @@ export const SiteSettings: CollectionConfig = {
       name: 'heroImage',
       type: 'upload',
       relationTo: 'media',
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
       admin: {
         description: 'Tenant hero banner image rendered on the portal landing section.',
       },

@@ -1080,4 +1080,198 @@ describe('7-role RBAC model, strict four-eyes reviewer, and translator locale en
     expect(liveEn._status).toBe('published');
     expect(liveEn.published).toBe(true);
   });
+
+  it('publishes only the active locale by default and falls back to English for unpublished vi drafts', async () => {
+    const enTitle = `Cat Lai Notice ${runId}`;
+    const viDraftTitle = `Thông báo Cát Lái nháp ${runId}`;
+
+    const news = await payload.create({
+      collection: 'news',
+      locale: 'en',
+      overrideAccess: false,
+      user: vnEditor,
+      draft: true,
+      data: {
+        tenant: vnTenantId,
+        title: enTitle,
+        slug: `cat-lai-locale-publish-${runId}`,
+        category: 'local-notice',
+        reviewStatus: 'draft',
+      },
+    });
+    createdNewsIds.push(news.id);
+
+    // Translator drafts Vietnamese translation before any locale is published
+    const viDraft = await payload.update({
+      collection: 'news',
+      id: news.id,
+      locale: 'vi',
+      overrideAccess: false,
+      user: vnTranslator,
+      draft: true,
+      data: {
+        title: viDraftTitle,
+        _status: 'draft',
+      },
+    });
+    expect(viDraft.title).toBe(viDraftTitle);
+
+    // Reviewer publishes only English (`publishSpecificLocale: 'en'`)
+    const publishedEn = await payload.update({
+      collection: 'news',
+      id: news.id,
+      locale: 'en',
+      publishSpecificLocale: 'en',
+      overrideAccess: false,
+      user: vnReviewer,
+      data: {
+        reviewStatus: 'approved',
+        _status: 'published',
+      },
+    });
+    expect(publishedEn._status).toBe('published');
+    expect(publishedEn.published).toBe(true);
+
+    // Public English read returns English title
+    const publicEn = await payload.findByID({
+      collection: 'news',
+      id: news.id,
+      locale: 'en',
+      draft: false,
+      overrideAccess: false,
+    });
+    expect(publicEn.title).toBe(enTitle);
+
+    // Public Vietnamese read falls back to published English (never leaks unpublished vi draft)
+    const publicViBefore = await payload.findByID({
+      collection: 'news',
+      id: news.id,
+      locale: 'vi',
+      draft: false,
+      fallbackLocale: 'en',
+      overrideAccess: false,
+    });
+    expect(publicViBefore.title).toBe(enTitle);
+
+    // Explicitly publishing Vietnamese makes the Vietnamese translation live
+    await payload.update({
+      collection: 'news',
+      id: news.id,
+      locale: 'vi',
+      publishSpecificLocale: 'vi',
+      overrideAccess: false,
+      user: vnReviewer,
+      data: {
+        _status: 'published',
+      },
+    });
+
+    const publicViAfter = await payload.findByID({
+      collection: 'news',
+      id: news.id,
+      locale: 'vi',
+      draft: false,
+      fallbackLocale: 'en',
+      overrideAccess: false,
+    });
+    expect(publicViAfter.title).toBe(viDraftTitle);
+  });
+
+  it('locks non-editable fields via field-level access while preserving 403 on raw API tampering', async () => {
+    const news = await payload.create({
+      collection: 'news',
+      locale: 'en',
+      overrideAccess: false,
+      user: vnEditor,
+      draft: true,
+      data: {
+        tenant: vnTenantId,
+        title: `Field Lock Notice ${runId}`,
+        slug: `field-lock-${runId}`,
+        category: 'local-notice',
+        reviewStatus: 'draft',
+      },
+    });
+    createdNewsIds.push(news.id);
+
+    const newsConfig = payload.collections.news.config;
+    const findField = (name: string) => {
+      for (const f of newsConfig.fields) {
+        if ('name' in f && f.name === name) return f;
+        if (f.type === 'collapsible') {
+          const nested = f.fields.find((nf) => 'name' in nf && nf.name === name);
+          if (nested) return nested;
+        }
+      }
+      return undefined;
+    };
+
+    const getFieldUpdateAccess = (name: string) => {
+      const field = findField(name);
+      return field && 'access' in field ? field.access?.update : undefined;
+    };
+
+    const titleAccess = getFieldUpdateAccess('title');
+    const slugAccess = getFieldUpdateAccess('slug');
+    const categoryAccess = getFieldUpdateAccess('category');
+    const reviewNotesAccess = getFieldUpdateAccess('reviewNotes');
+
+    expect(typeof titleAccess).toBe('function');
+    expect(typeof slugAccess).toBe('function');
+    expect(typeof categoryAccess).toBe('function');
+    expect(typeof reviewNotesAccess).toBe('function');
+
+    const makeArgs = (user: User, locale: 'en' | 'vi' | 'ja') =>
+      ({
+        req: { user, locale } as never,
+        doc: { tenant: vnTenantId },
+        data: { tenant: vnTenantId },
+      }) as never;
+
+    // vn-translator: slug & category locked; title locked in en, unlocked in vi; reviewNotes locked
+    expect(await slugAccess!(makeArgs(vnTranslator, 'vi'))).toBe(false);
+    expect(await categoryAccess!(makeArgs(vnTranslator, 'vi'))).toBe(false);
+    expect(await titleAccess!(makeArgs(vnTranslator, 'en'))).toBe(false);
+    expect(await titleAccess!(makeArgs(vnTranslator, 'vi'))).toBe(true);
+    expect(await reviewNotesAccess!(makeArgs(vnTranslator, 'vi'))).toBe(false);
+
+    // vn-reviewer: title & slug locked; reviewNotes unlocked
+    expect(await titleAccess!(makeArgs(vnReviewer, 'en'))).toBe(false);
+    expect(await slugAccess!(makeArgs(vnReviewer, 'en'))).toBe(false);
+    expect(await reviewNotesAccess!(makeArgs(vnReviewer, 'en'))).toBe(true);
+
+    // vn-editor: title & slug unlocked; reviewNotes locked
+    expect(await titleAccess!(makeArgs(vnEditor, 'en'))).toBe(true);
+    expect(await slugAccess!(makeArgs(vnEditor, 'en'))).toBe(true);
+    expect(await reviewNotesAccess!(makeArgs(vnEditor, 'en'))).toBe(false);
+
+    // Raw update tampering still rejects with 403 even with field-level access enabled
+    await expect(
+      payload.update({
+        collection: 'news',
+        id: news.id,
+        locale: 'vi',
+        draft: true,
+        overrideAccess: false,
+        user: vnTranslator,
+        data: {
+          slug: `tampered-${runId}`,
+        },
+      }),
+    ).rejects.toThrow(/403|Translators may only update localized fields/);
+
+    await expect(
+      payload.update({
+        collection: 'news',
+        id: news.id,
+        locale: 'en',
+        draft: true,
+        overrideAccess: false,
+        user: vnReviewer,
+        data: {
+          title: 'Reviewer tampered title',
+        },
+      }),
+    ).rejects.toThrow(/403|Reviewers may only update review and publication fields/);
+  });
 });

@@ -1,5 +1,10 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { type CollectionConfig, ValidationError } from 'payload';
+import {
+  canUpdateLocalizedField,
+  canUpdateNonLocalizedField,
+  captureRawUpdateDataHook,
+} from '../access/guards.ts';
 import { shippingEmbeddedBlocks, shippingPageBlocks } from '../blocks/index.ts';
 import { createAuditHooks } from '../hooks/auditLog.ts';
 import {
@@ -28,9 +33,7 @@ export const Pages: CollectionConfig = {
   versions: {
     maxPerDoc: 50,
     drafts: {
-      autosave: {
-        interval: 800,
-      },
+      autosave: false,
       schedulePublish: true,
     },
   },
@@ -41,6 +44,7 @@ export const Pages: CollectionConfig = {
     delete: editorialDeleteAccess,
   },
   hooks: {
+    beforeOperation: [captureRawUpdateDataHook('pages')],
     beforeValidate: [
       async ({ data, originalDoc, req }) => {
         const slug = data?.slug ?? (originalDoc as { slug?: string } | undefined)?.slug;
@@ -97,22 +101,34 @@ export const Pages: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
       index: true,
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
     },
     {
       name: 'summary',
       type: 'textarea',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'content',
       type: 'richText',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
       editor: lexicalEditor({
         features: ({ defaultFeatures }) => [
           ...defaultFeatures,
@@ -126,6 +142,9 @@ export const Pages: CollectionConfig = {
       name: 'layout',
       type: 'blocks',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
       blocks: shippingPageBlocks,
     },
     {

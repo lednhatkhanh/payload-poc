@@ -1,5 +1,8 @@
 import type { CollectionConfig } from 'payload';
 import {
+  canUpdateLocalizedField,
+  canUpdateNonLocalizedField,
+  captureRawUpdateDataHook,
   createEditorCreateAccess,
   createEditorOrTranslatorUpdateAccess,
   createTranslatorBeforeChangeGuard,
@@ -18,6 +21,7 @@ export const Navigation: CollectionConfig = {
     delete: ({ req }) => isGlobalAdmin(req.user),
   },
   hooks: {
+    beforeOperation: [captureRawUpdateDataHook('navigation')],
     beforeChange: [
       createTranslatorBeforeChangeGuard({
         collectionSlug: 'navigation',
@@ -34,16 +38,25 @@ export const Navigation: CollectionConfig = {
           type: 'text',
           required: true,
           localized: true,
+          access: {
+            update: canUpdateLocalizedField,
+          },
         },
         {
           name: 'href',
           type: 'text',
           required: true,
+          access: {
+            update: canUpdateNonLocalizedField,
+          },
         },
         {
           name: 'openInNewTab',
           type: 'checkbox',
           defaultValue: false,
+          access: {
+            update: canUpdateNonLocalizedField,
+          },
         },
       ],
     },
@@ -56,11 +69,17 @@ export const Navigation: CollectionConfig = {
           type: 'text',
           required: true,
           localized: true,
+          access: {
+            update: canUpdateLocalizedField,
+          },
         },
         {
           name: 'href',
           type: 'text',
           required: true,
+          access: {
+            update: canUpdateNonLocalizedField,
+          },
         },
       ],
     },

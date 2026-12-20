@@ -1,4 +1,10 @@
 import { type CollectionConfig, ValidationError } from 'payload';
+import {
+  canUpdateLocalizedField,
+  canUpdateNonLocalizedField,
+  canUpdatePublishDateField,
+  captureRawUpdateDataHook,
+} from '../access/guards.ts';
 import { createAuditHooks } from '../hooks/auditLog.ts';
 import {
   createRevalidateAfterChangeHook,
@@ -45,9 +51,7 @@ export const News: CollectionConfig = {
   versions: {
     maxPerDoc: 50,
     drafts: {
-      autosave: {
-        interval: 800,
-      },
+      autosave: false,
       schedulePublish: true,
     },
   },
@@ -58,6 +62,7 @@ export const News: CollectionConfig = {
     delete: editorialDeleteAccess,
   },
   hooks: {
+    beforeOperation: [captureRawUpdateDataHook('news')],
     beforeValidate: [
       async ({ data, originalDoc, req }) => {
         const slug = data?.slug ?? (originalDoc as { slug?: string } | undefined)?.slug;
@@ -114,12 +119,18 @@ export const News: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
       index: true,
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
     },
     {
       name: 'category',
@@ -127,6 +138,9 @@ export const News: CollectionConfig = {
       required: true,
       index: true,
       options: [...NEWS_CATEGORIES],
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
       admin: {
         position: 'sidebar',
       },
@@ -135,6 +149,9 @@ export const News: CollectionConfig = {
       name: 'publishedAt',
       type: 'date',
       index: true,
+      access: {
+        update: canUpdatePublishDateField,
+      },
       admin: {
         position: 'sidebar',
       },
@@ -154,16 +171,25 @@ export const News: CollectionConfig = {
       name: 'featuredImage',
       type: 'upload',
       relationTo: 'media',
+      access: {
+        update: canUpdateNonLocalizedField,
+      },
     },
     {
       name: 'summary',
       type: 'textarea',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
     {
       name: 'content',
       type: 'richText',
       localized: true,
+      access: {
+        update: canUpdateLocalizedField,
+      },
     },
   ],
 };

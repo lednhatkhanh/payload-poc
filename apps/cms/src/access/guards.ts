@@ -1,18 +1,32 @@
-import { type Access, APIError, type CollectionBeforeChangeHook, type Field } from 'payload';
+import {
+  type Access,
+  APIError,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeOperationHook,
+  type Field,
+  type FieldAccess,
+  type PayloadRequest,
+} from 'payload';
 import { extractRelationId } from '../lib/relations.ts';
 import {
   buildTenantScopedAccess,
   canEditTenant,
+  canReviewTenant,
   canTranslateLocale,
   canTranslateTenant,
   getEditableTenantIds,
+  getReviewableTenantIds,
+  getTranslatableTenantIds,
   isGlobalAdmin,
   isGlobalEditor,
+  isGlobalReviewer,
+  isGlobalTranslator,
   isTranslatorOnly,
   isUserWithRoles,
 } from './roles.ts';
 
 const SYSTEM_IGNORED_KEYS: ReadonlySet<string> = new Set(['id', 'createdAt', 'updatedAt', 'sizes']);
+const RAW_UPDATE_DATA_KEY = '__payloadPocRawUpdateData';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -577,6 +591,150 @@ export function createEditorOrTranslatorUpdateAccess(): Access {
 }
 
 /**
+ * Captures the raw incoming update payload before Payload's field-level `access.update`
+ * strips disallowed fields during validation. Allows `beforeChange` guards to continue
+ * rejecting tampered API writes with HTTP 403.
+ */
+export function captureRawUpdateDataHook(collectionSlug: string): CollectionBeforeOperationHook {
+  return ({ args, operation, req }) => {
+    if (operation === 'update' && !args.overrideAccess && 'data' in args && isRecord(args.data)) {
+      const store =
+        req.context[RAW_UPDATE_DATA_KEY] instanceof Map
+          ? (req.context[RAW_UPDATE_DATA_KEY] as Map<string, Record<string, unknown>>)
+          : new Map<string, Record<string, unknown>>();
+      req.context[RAW_UPDATE_DATA_KEY] = store;
+      const rawId = 'id' in args ? args.id : undefined;
+      const keyId = typeof rawId === 'string' || typeof rawId === 'number' ? String(rawId) : '*';
+      const key = `${collectionSlug}:${keyId}`;
+      store.set(key, { ...args.data });
+    }
+    return args;
+  };
+}
+
+/**
+ * Reads and removes the raw update snapshot captured by `captureRawUpdateDataHook`.
+ */
+export function consumeRawUpdateData(
+  req: PayloadRequest,
+  collectionSlug: string,
+  docId: number | string | undefined,
+): Record<string, unknown> | undefined {
+  const store = req.context?.[RAW_UPDATE_DATA_KEY];
+  if (!(store instanceof Map)) {
+    return undefined;
+  }
+  const exactKey = `${collectionSlug}:${String(docId ?? '*')}`;
+  if (store.has(exactKey)) {
+    const snapshot = store.get(exactKey) as Record<string, unknown>;
+    store.delete(exactKey);
+    return snapshot;
+  }
+  const wildcardKey = `${collectionSlug}:*`;
+  if (store.has(wildcardKey)) {
+    const snapshot = store.get(wildcardKey) as Record<string, unknown>;
+    store.delete(wildcardKey);
+    return snapshot;
+  }
+  return undefined;
+}
+
+/**
+ * Grants field-level update access only to Admins and Editors for the document's tenant.
+ * Translators and Reviewers see non-localized structural fields as disabled/locked in Admin UI.
+ */
+export const canUpdateNonLocalizedField: FieldAccess = ({ req, data, doc }) => {
+  if (!isUserWithRoles(req.user)) {
+    return false;
+  }
+  if (isGlobalAdmin(req.user) || isGlobalEditor(req.user)) {
+    return true;
+  }
+  const tenantId = extractRelationId(
+    (doc as { tenant?: unknown } | undefined)?.tenant ??
+      (data as { tenant?: unknown } | undefined)?.tenant,
+  );
+  if (tenantId !== null) {
+    return canEditTenant(req.user, tenantId);
+  }
+  return getEditableTenantIds(req.user).length > 0;
+};
+
+/**
+ * Grants field-level update access to Admins and Editors, and to Translators only when
+ * the active `req.locale` is in their `allowedLocales`. Reviewers see localized fields locked.
+ */
+export const canUpdateLocalizedField: FieldAccess = ({ req, data, doc }) => {
+  if (!isUserWithRoles(req.user)) {
+    return false;
+  }
+  if (isGlobalAdmin(req.user) || isGlobalEditor(req.user)) {
+    return true;
+  }
+  const tenantId = extractRelationId(
+    (doc as { tenant?: unknown } | undefined)?.tenant ??
+      (data as { tenant?: unknown } | undefined)?.tenant,
+  );
+  if (tenantId !== null) {
+    if (canEditTenant(req.user, tenantId)) {
+      return true;
+    }
+    if (canTranslateTenant(req.user, tenantId)) {
+      return canTranslateLocale(req.user, req.locale);
+    }
+    return false;
+  }
+  if (getEditableTenantIds(req.user).length > 0) {
+    return true;
+  }
+  if (isGlobalTranslator(req.user) || getTranslatableTenantIds(req.user).length > 0) {
+    return canTranslateLocale(req.user, req.locale);
+  }
+  return false;
+};
+
+/**
+ * Grants field-level update access for `publishedAt` to Admins, Editors, and Reviewers.
+ * Translator-only users see it locked.
+ */
+export const canUpdatePublishDateField: FieldAccess = ({ req, data, doc }) => {
+  if (!isUserWithRoles(req.user)) {
+    return false;
+  }
+  if (isGlobalAdmin(req.user) || isGlobalEditor(req.user) || isGlobalReviewer(req.user)) {
+    return true;
+  }
+  const tenantId = extractRelationId(
+    (doc as { tenant?: unknown } | undefined)?.tenant ??
+      (data as { tenant?: unknown } | undefined)?.tenant,
+  );
+  if (tenantId !== null) {
+    return canEditTenant(req.user, tenantId) || canReviewTenant(req.user, tenantId);
+  }
+  return getEditableTenantIds(req.user).length > 0 || getReviewableTenantIds(req.user).length > 0;
+};
+
+/**
+ * Grants field-level create/update access for `reviewNotes` strictly to Admins and Reviewers.
+ */
+export const canUpdateReviewNotesField: FieldAccess = ({ req, data, doc }) => {
+  if (!isUserWithRoles(req.user)) {
+    return false;
+  }
+  if (isGlobalAdmin(req.user) || isGlobalReviewer(req.user)) {
+    return true;
+  }
+  const tenantId = extractRelationId(
+    (doc as { tenant?: unknown } | undefined)?.tenant ??
+      (data as { tenant?: unknown } | undefined)?.tenant,
+  );
+  if (tenantId !== null) {
+    return canReviewTenant(req.user, tenantId);
+  }
+  return getReviewableTenantIds(req.user).length > 0;
+};
+
+/**
  * Enforces editor/translator boundaries on non-editorial collections (`media`, `site-settings`,
  * `navigation`), including strict `allowedLocales` checks and localized-only field diffs.
  */
@@ -588,12 +746,19 @@ export function createTranslatorBeforeChangeGuard(options: {
   const allowedSet = new Set(options.allowedNonLocalizedFields ?? []);
 
   return ({ data, originalDoc, operation, req }) => {
+    const original = originalDoc as Record<string, unknown> | undefined;
+    const rawUpdateData = consumeRawUpdateData(
+      req,
+      options.collectionSlug,
+      original?.id as number | string | undefined,
+    );
+
     if (!req.user || !isUserWithRoles(req.user)) {
       return data;
     }
 
-    const original = originalDoc as Record<string, unknown> | undefined;
-    const tenantId = extractRelationId(data.tenant ?? original?.tenant);
+    const effectiveData = rawUpdateData ? { ...data, ...rawUpdateData } : data;
+    const tenantId = extractRelationId(effectiveData.tenant ?? original?.tenant);
 
     if (isGlobalAdmin(req.user) || canEditTenant(req.user, tenantId)) {
       return data;
@@ -634,7 +799,7 @@ export function createTranslatorBeforeChangeGuard(options: {
     if (collectionConfig) {
       assertOnlyLocalizedFieldsChanged({
         allowedNonLocalizedFields: allowedSet,
-        data,
+        data: effectiveData,
         errorMessage: `Translators may only update localized fields on ${options.collectionSlug}.`,
         fields: collectionConfig.fields,
         originalDoc: original,

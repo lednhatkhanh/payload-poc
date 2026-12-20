@@ -10,6 +10,8 @@ import {
 import {
   assertOnlyAllowedFieldsChanged,
   assertOnlyLocalizedFieldsChanged,
+  canUpdateReviewNotesField,
+  consumeRawUpdateData,
   hasAnyLocalizedFieldChanged,
 } from '../access/guards.ts';
 import {
@@ -88,6 +90,10 @@ export const editorialReviewFields: Field[] = [
       {
         name: 'reviewNotes',
         type: 'textarea',
+        access: {
+          create: canUpdateReviewNotesField,
+          update: canUpdateReviewNotesField,
+        },
       },
       {
         name: 'reviewedBy',
@@ -382,10 +388,16 @@ export function createEditorialBeforeChangeHook(
         } & Record<string, unknown>)
       | undefined;
 
-    const tenantId = extractRelationId(data.tenant ?? original?.tenant);
+    const rawUpdateData = consumeRawUpdateData(
+      req,
+      collectionSlug,
+      original?.id as number | string | undefined,
+    );
+    const effectiveData = rawUpdateData ? { ...data, ...rawUpdateData } : data;
+    const tenantId = extractRelationId(effectiveData.tenant ?? original?.tenant);
     const previousStatus: ReviewStatus = original?.reviewStatus ?? 'draft';
     const nextStatus: ReviewStatus =
-      (data.reviewStatus as ReviewStatus | undefined) ?? previousStatus;
+      (effectiveData.reviewStatus as ReviewStatus | undefined) ?? previousStatus;
 
     if (req.user && isUserWithRoles(req.user)) {
       const admin = isGlobalAdmin(req.user);
@@ -443,7 +455,7 @@ export function createEditorialBeforeChangeHook(
           if (canReview && !canEdit && !canTranslate && collectionConfig) {
             assertOnlyAllowedFieldsChanged({
               allowedTopLevelFields: reviewerAllowedFields,
-              data,
+              data: effectiveData,
               errorMessage: `Reviewers may only update review and publication fields on ${collectionSlug}.`,
               fields: collectionConfig.fields,
               originalDoc: original,
@@ -453,7 +465,7 @@ export function createEditorialBeforeChangeHook(
               allowedNonLocalizedFields: canReview
                 ? reviewerAllowedFields
                 : translatorAllowedFields,
-              data,
+              data: effectiveData,
               errorMessage: `Translators may only update localized fields on ${collectionSlug}.`,
               fields: collectionConfig.fields,
               originalDoc: original,
@@ -462,7 +474,7 @@ export function createEditorialBeforeChangeHook(
             if (
               !canReview ||
               hasAnyLocalizedFieldChanged({
-                data,
+                data: effectiveData,
                 fields: collectionConfig.fields,
                 originalDoc: original,
               })

@@ -136,6 +136,19 @@ The ONE Global Shipping Portal POC consolidates 1 Global corporate portal and 26
 4. As `vn-translator@one-poc.example`, update `vi` localized title, attempt `en`/`ja` updates, structural field (`slug`) change, and publish. - expect: `vi` update succeeds; `en`, `ja`, `slug`, and publish are rejected with HTTP `403`.
 5. Clean up the temporary page as `global-admin@one-poc.example`.
 
+#### 6.2b. news-manual-draft-save-locale-publish-and-field-locks
+
+**File:** `e2e/tests/cms-admin/rbac-four-eyes-editorial-workflow.spec.ts`
+
+**Steps:**
+
+1. Log in to CMS Admin as `vn-editor@one-poc.example` and open `/admin/collections/news/create`. - expect: Explicit `Save Draft` button is visible (autosave disabled) and no `Publish` button is shown.
+2. Create a temporary draft Vietnam news article (`category: local-notice`) via REST. Log in as `vn-translator@one-poc.example` and open it with `?locale=en`, then `?locale=vi`. - expect: In `en`, both `Slug` and `Title` are disabled; in `vi`, `Title` is enabled while `Slug` remains disabled. Save a draft `vi` translation.
+3. Log in as `vn-reviewer@one-poc.example` and open the article with `?locale=en`. - expect: `Title` and `Slug` are disabled (strict four-eyes) and `Publish in English` button is visible.
+4. Publish only `en` (`publishSpecificLocale: 'en'`) and visit `/vi/local-information/vn/news/<slug>`. - expect: Renders the published English title (unpublished `vi` draft does not leak).
+5. Explicitly publish `vi` (`publishSpecificLocale: 'vi'`) and revisit `/vi/local-information/vn/news/<slug>`. - expect: Renders the published Vietnamese title.
+6. Clean up the temporary news article as `global-admin@one-poc.example`.
+
 #### 6.3. audit-logs-immutability-and-redaction
 
 **File:** `e2e/tests/cms-admin/audit-logs-immutability-and-redaction.spec.ts`

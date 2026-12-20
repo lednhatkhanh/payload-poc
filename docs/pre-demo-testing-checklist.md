@@ -2,7 +2,7 @@
 
 > **Companion to:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
 > **Purpose:** Complete end-to-end dry-run checklist to verify every live feature, role boundary, media asset, and talking point **before** presenting the ONE Global Shipping Portal POC (`payload-poc`) to stakeholders.  
-> **Current State:** Branch `main` (PR #25 merged) • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
+> **Current State:** Branch `main` (PR #30 merged) • 7-role RBAC (10 demo accounts), explicit manual **Save Draft** (`autosave: false`), per-locale publishing (`defaultLocalePublishOption: 'active'`) with English fallback, role-locked Admin UI fields, and **13 Playwright E2E tests** in CI • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
 
 ---
 
@@ -58,6 +58,11 @@
   pnpm dev
   ```
 - [ ] Confirm `apps/cms/.env` and `apps/web/.env` have **matching** `DRAFT_PREVIEW_SECRET` and `REVALIDATION_SECRET` values (required for Live Preview & HMAC cache invalidation).
+- [ ] Optional automated pre-flight (runs Vitest + Playwright E2E against ephemeral Testcontainers PostgreSQL 17):
+  ```bash
+  pnpm test
+  pnpm test:e2e
+  ```
 
 ---
 
@@ -114,11 +119,12 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Open `/en/local-information/vn` and verify `vn-cat-lai-export-cutoff-update` appears in Vietnam's scoped local news section.
 - [ ] Click into an article detail page to verify full content, metadata, real `featuredImage`, and back navigation.
 
-### Test 5: Multilingual Switching & Graceful English Fallback (Slide 7)
+### Test 5: Multilingual Switching, Per-Locale Publishing & Graceful English Fallback (Slide 7)
 - [ ] Switch languages using the header `LocaleSwitcher` across `/en`, `/vi`, and `/ja` and verify UI chrome updates cleanly.
 - [ ] Open **`/ja/local-information/jp`**: confirm language (`ja`, ISO 639-1) is strictly independent of country tenant slug (`jp`, ISO 3166-1).
 - [ ] Open **`/ja/services`**: confirm the title renders in Japanese (**`グローバル定期船サービス`**) while intentionally untranslated `summary`/body fields **gracefully fall back to English (`en`)**.
 - [ ] Open **`/vi/newsroom`**: confirm the FP2 service update title renders in Vietnamese while its untranslated `summary` falls back to English.
+- [ ] Confirm per-locale publish isolation: publishing English (**Publish in English**) keeps unpublished `vi` drafts private while `/vi/...` falls back to published English until `vi` is explicitly published.
 
 ### Test 6: Multi-Tenant Admin Isolation & Counts (Slide 5)
 - [ ] Sign in to CMS Admin as **`global-admin@one-poc.example`** (Window A) and verify exact counts:
@@ -135,11 +141,12 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
   - Zero visibility into `global`, `jp`, `sg`, `de`, etc.
 - [ ] Optionally sign in as `jp-editor@one-poc.example` to confirm Japan-only isolation.
 
-### Test 7: Editorial Review Workflow & Scheduled Publishing (Slide 9)
+### Test 7: Editorial Review Workflow, Explicit Drafts, Field Locks & Per-Locale Publish (Slide 9)
 - [ ] As **`global-admin`** or **`vn-reviewer`**, inspect the Dashboard **`PendingReviewsWidget`** (`beforeDashboard` widget) and confirm pending items are surfaced.
-- [ ] As **`vn-editor`**, open **`Cat Lai & CMIT Terminal Guide`** (`slug: terminal-guide`, `reviewStatus: in_review`) and **`Lunar New Year 2027 Export Cut-offs`** (`slug: tet-holiday-cutoffs-2027`, `reviewStatus: changes_requested`, note reviewer feedback about Hai Phong Lach Huyen terminal closing times).
+- [ ] As **`vn-editor`**, open `/admin/collections/news/create` and confirm the explicit **Save Draft** button appears (autosave is disabled; no Publish button). Open **`Cat Lai & CMIT Terminal Guide`** (`slug: terminal-guide`, `reviewStatus: in_review`) and **`Lunar New Year 2027 Export Cut-offs`** (`slug: tet-holiday-cutoffs-2027`, `reviewStatus: changes_requested`, note reviewer feedback about Hai Phong Lach Huyen terminal closing times).
 - [ ] Attempt to set `_status: published` or `reviewStatus: approved` as **`vn-editor`** — confirm it is **blocked server-side with `403`**.
-- [ ] As **`vn-reviewer`** or **`global-reviewer`**, test approving/publishing `terminal-guide` **or** scheduling a future publish time (remember to **revert** it back to `in_review` / unpublished draft after your rehearsal — see Test 12!).
+- [ ] As **`vn-translator`**, open a Vietnam News article in **English** and confirm `Slug` and `Title` are disabled; switch Locale to **Tiếng Việt** and confirm `Title` is enabled while `Slug` stays disabled.
+- [ ] As **`vn-reviewer`** or **`global-reviewer`**, confirm content fields (`Title`, `Slug`) are disabled/locked (strict four-eyes) while `reviewNotes` and **Publish in English** (`defaultLocalePublishOption: 'active'`) are available. Test approving/publishing `terminal-guide` **or** scheduling a future publish time (remember to **revert** it back to `in_review` / unpublished draft after your rehearsal — see Test 12!).
 - [ ] Confirm `reviewedBy` and `reviewedAt` are stamped automatically and a `notifyEditorialReview` job is queued in Payload's Jobs Queue.
 
 ### Test 8: Cross-App Live Preview & Signed On-Demand Revalidation (Slide 9)

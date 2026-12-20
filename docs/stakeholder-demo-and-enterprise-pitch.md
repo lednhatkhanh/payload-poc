@@ -57,16 +57,20 @@ pnpm dev
 
 ### 2.3 Seeded Demo Accounts (Local POC Only)
 
-Default password for all local demo accounts is `OnePocDemo!2026` (overridable via `DEMO_USER_PASSWORD`).
+Default password for all local demo accounts is `OnePocDemo!2026` (overridable via `DEMO_USER_PASSWORD`). All **10 accounts** cover the **7-role RBAC model** with strict four-eyes review separation and locale-scoped translation.
 
-| Role | Email | Tenant Scope | Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants (`global` + 26 countries) | Full CRUD, user/tenant management, publish, view all Audit Logs, global MCP access |
-| **Global Reviewer** | `global-reviewer@one-poc.example` | All 27 tenants | Review/approve/request changes & publish across all regions |
-| **Country Admin (Vietnam)** | `vn-admin@one-poc.example` | `vn` only | Full editing, approval/publishing, and `vn` Audit Log visibility inside Vietnam |
-| **Country Editor (Vietnam)** | `vn-editor@one-poc.example` | `vn` only | Draft editing & submit `in_review`; blocked from publishing or other countries |
-| **Country Admin (Japan)** | `jp-admin@one-poc.example` | `jp` only | Full editing, approval/publishing, and `jp` Audit Log visibility inside Japan |
-| **Country Editor (Japan)** | `jp-editor@one-poc.example` | `jp` only | Draft editing & submit `in_review`; blocked from publishing or other countries |
+| Role | Email | Tenant Scope | Locales | Capabilities & Guardrails |
+| :--- | :--- | :--- | :--- | :--- |
+| **Global Admin** | `global-admin@one-poc.example` | All 27 tenants (`global` + 26 countries) | All | Full CRUD, user/tenant management, publish per locale, all Audit Logs, global MCP access |
+| **Global Editor** | `global-editor@one-poc.example` | All 27 tenants | All | Author & explicit **Save Draft** across all tenants; delete unpublished drafts only; **blocked (`403`)** from publishing/approving |
+| **Global Reviewer** | `global-reviewer@one-poc.example` | All 27 tenants | Review only | Strict four-eyes: approve/request changes & publish per locale across regions, Audit Logs & Form Submissions; **cannot create/edit content fields** (UI-locked + `403`) |
+| **Global Translator** | `global-translator@one-poc.example` | All 27 tenants | `vi`, `ja` | Localized fields only across all tenants in `vi`/`ja`; structural fields (`slug`, `category`, etc.) UI-locked; **blocked (`403`)** on `en`, create/delete, publish |
+| **Country Reviewer (VN)** | `vn-reviewer@one-poc.example` | `vn` only | Review only | Approve/publish `vn` docs per locale, `vn`-only Audit Logs & Form Submissions; strict four-eyes (content fields UI-locked) |
+| **Country Editor (VN)** | `vn-editor@one-poc.example` | `vn` only | All | Only 3 pages, 2 news, 1 form; explicit **Save Draft** & submit `in_review`; **blocked (`403`)** from publishing or other countries |
+| **Country Translator (VN)** | `vn-translator@one-poc.example` | `vn` only | `vi` | Localized fields only in `vi` on `vn`; `slug` & `en` UI-locked; **blocked (`403`)** on `en`/`ja`, structural fields, and other tenants |
+| **Country Reviewer (JP)** | `jp-reviewer@one-poc.example` | `jp` only | Review only | Approve/publish `jp` docs per locale, `jp`-only Audit Logs & Form Submissions; strict four-eyes; **cannot see** `vn` submissions |
+| **Country Editor (JP)** | `jp-editor@one-poc.example` | `jp` only | All | Only `jp` docs; explicit **Save Draft** & submit `in_review`; blocked from publishing or viewing other countries |
+| **Country Translator (JP)** | `jp-translator@one-poc.example` | `jp` only | `ja` | Localized fields only in `ja` on `jp`; `slug` & `en` UI-locked; **blocked (`403`)** on `en`/`vi`, structural fields, and other tenants |
 
 ### 2.4 What `pnpm --filter cms seed` Populates (Idempotent)
 
@@ -86,24 +90,25 @@ Running `pnpm --filter cms seed` twice back-to-back produces **zero duplicates**
 
 Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallback: `http://localhost:3001/admin`) and the **Public Storefront** at `https://web.136.81.119.34.nip.io/en` (local fallback: `http://localhost:3000/en`).
 
-### Step 1: Global Admin vs. Country Admin/Editor Isolation
+### Step 1: Global Admin vs. 7-Role Multi-Tenant Isolation & Field Locks
 1. Log into `http://localhost:3001/admin` as **`global-admin@one-poc.example`**.
    - Show **Tenants** (27 total across 7 shipping regions), **Pages** (16 total), and **News** (15 total).
 2. Log out and sign in as **`vn-editor@one-poc.example`**.
    - Confirm only **Vietnam (`vn`)** content is visible (3 pages, 2 news items, 1 form); Japan, Singapore, Germany, and Global documents are completely hidden by `@payloadcms/plugin-multi-tenant`.
-   - Note that publishing controls and other tenants are blocked server-side via role-gated access control (not just hidden in UI).
+   - Note that publishing controls and other tenants are blocked server-side via role-gated access control (not just hidden in UI), and non-editable fields are visually locked per role (e.g., `slug`/structural fields disabled for translators; content fields disabled for reviewers).
 
 ### Step 2: Unified Newsroom & Country Local News
 1. Open **`http://localhost:3000/en/newsroom`** to view Global corporate news merged with regional advisories from all 7 shipping regions (only `_status: 'published'` and `published: true` items appear).
 2. Open **`http://localhost:3000/en/local-information/vn`** to see Vietnam-specific local news (`vn-cat-lai-export-cutoff-update`), offices, schedules, and charges.
 3. Visit **`http://localhost:3000/en/local-information`** to browse the regional directory inspired by `one-line.com/en/local-information`.
 
-### Step 3: Multilingual Switching (`en` / `vi` / `ja`) with Graceful English Fallback
+### Step 3: Multilingual Switching (`en` / `vi` / `ja`), Per-Locale Publishing & Graceful English Fallback
 1. Visit **`http://localhost:3000/en`**, **`http://localhost:3000/vi`**, and **`http://localhost:3000/ja`**.
    - Note language (`ja`, ISO 639-1 / BCP 47) is kept strictly orthogonal from country tenant slug (`jp`, ISO 3166-1), e.g., `/ja/local-information/jp`.
    - Show that primary header navigation links (deduplicated across CMS & core routes) and modular block links preserve the active locale (`/ja/services`, `/vi/services`).
 2. Visit **`http://localhost:3000/ja/services`**: the page title renders in Japanese (`グローバル定期船サービス`), while the intentionally untranslated `summary` and body gracefully fall back to English (`en`).
 3. Visit **`http://localhost:3000/vi/newsroom`**: the FP2 service update title renders in Vietnamese while its intentionally untranslated `summary` falls back to English.
+4. Explain **per-locale publishing (`defaultLocalePublishOption: 'active'`)**: publishing an English notice (**Publish in English**) keeps unpublished `vi`/`ja` drafts completely hidden; public `/vi` and `/ja` automatically fall back to the published English text until each locale is explicitly published.
 
 ### Step 4: Interactive Quick Operations, Modular Shipping Blocks & 6-Tab Local Information Portals
 1. On the homepage (**`http://localhost:3000/en`**), demo the interactive **Quick Operations** bar (`Track` displays a dismissible sample shipment status card; `Schedules` routes to `/services`; `Quote`/`Book` route to `/contact-us/contact-our-sales-team`) and the **Track Cargo** header button.
@@ -123,12 +128,19 @@ Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallba
 1. In Payload Admin (`:3001`), open the **`vn` `home`** or **`global` `home`** page and click **Live Preview**.
    - Payload loads the storefront (`:3000`) via `/api/draft?path=...&previewSecret=...` inside an iframe allowed by CSP `frame-ancestors`.
    - Switch between **Mobile / Tablet / Desktop** breakpoints and confirm draft edits refresh immediately via `<RefreshRouteOnSave />`.
-2. Publish an approved change: `apps/cms/src/hooks/revalidate.ts` fires an HMAC-SHA256 signed POST webhook (`X-Revalidation-Signature`) to `apps/web/src/app/api/revalidate`, invalidating affected Next.js cache tags and paths across `en`/`vi`/`ja` (skipped automatically on draft autosaves and during seeding).
+2. Publish an approved change: `apps/cms/src/hooks/revalidate.ts` fires an HMAC-SHA256 signed POST webhook (`X-Revalidation-Signature`) to `apps/web/src/app/api/revalidate`, invalidating affected Next.js cache tags and paths across `en`/`vi`/`ja` (skipped automatically on unpublished draft saves and during seeding).
 
-### Step 7: Free/OSS Editorial Review Workflow & Scheduled Publishing
-1. Sign in as **`vn-editor@one-poc.example`** and open **`Cat Lai & CMIT Terminal Guide`** (`reviewStatus: in_review`) or **`Lunar New Year 2027 Export Cut-offs`** (`reviewStatus: changes_requested`, noting reviewer feedback).
+### Step 7: Free/OSS Editorial Review Workflow, Explicit Drafts, Field Locks & Per-Locale Publish
+1. Sign in as **`vn-editor@one-poc.example`** and open **`/admin/collections/news/create`** (or **`Cat Lai & CMIT Terminal Guide`**, `reviewStatus: in_review`).
+   - Confirm **`autosave: false`** disables surprise auto-created drafts and shows the explicit **Save Draft** button (with no Publish button).
    - Attempt to set `_status: published` or `reviewStatus: approved` — blocked server-side with `403`.
-2. Sign in as **`vn-reviewer@one-poc.example`** or **`global-reviewer@one-poc.example`** and approve `terminal-guide` (`reviewStatus: approved` + **Publish** or **Schedule Publish**).
+2. Sign in as **`vn-translator@one-poc.example`** and open a Vietnam News article:
+   - In **English**, both `Slug` and `Title` are visually disabled/locked.
+   - Switch Locale to **Tiếng Việt**: `Title` unlocks for translation while `Slug` (and other structural fields) remain locked.
+   - Raw API tampering against `en`, `ja`, or `slug` still fails with `403` (via `captureRawUpdateDataHook` before field stripping).
+3. Sign in as **`vn-reviewer@one-poc.example`** or **`global-reviewer@one-poc.example`**:
+   - Confirm strict four-eyes separation: content fields (`Title`, `Slug`) are disabled/locked in Admin UI, while `reviewNotes` and **Publish in English** (`defaultLocalePublishOption: 'active'`) are available.
+   - Publishing English leaves any unpublished `vi` draft hidden (`/vi` falls back to English) until explicitly published in `vi`.
    - Each transition enqueues an async `notifyEditorialReview` job in Payload's Jobs Queue (`apps/cms/src/workflows/editorialReview.ts`).
 
 ### Step 8: Append-Only Audit Logs (Mutations, Logins, Redaction & Immutability)

@@ -236,7 +236,7 @@ describe('CMS news collection, multi-tenancy, localization, and composite index'
           published: false,
         },
       }),
-    ).rejects.toThrow(/invalid/i);
+    ).rejects.toThrow(/not allowed|forbidden/i);
 
     // Vietnam editor cannot update or delete Japan news
     const jpDoc = await payload.create({

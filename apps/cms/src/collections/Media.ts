@@ -1,6 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CollectionConfig } from 'payload';
+import {
+  createEditorCreateAccess,
+  createEditorOrTranslatorUpdateAccess,
+  createTranslatorBeforeChangeGuard,
+} from '../access/guards.ts';
+import { buildTenantScopedAccess } from '../access/roles.ts';
 import { createAuditHooks } from '../hooks/auditLog.ts';
 
 const auditHooks = createAuditHooks('media');
@@ -18,11 +24,22 @@ export const Media: CollectionConfig = {
     // Public read supports direct storefront media metadata/URL resolution;
     // multiTenantPlugin scopes authenticated Country users to their assigned tenant(s).
     read: () => true,
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    create: createEditorCreateAccess(),
+    update: createEditorOrTranslatorUpdateAccess(),
+    delete: ({ req }) =>
+      buildTenantScopedAccess(req.user, {
+        allowGlobalRoles: ['global-editor', 'global-reviewer'],
+        allowTenantRoles: ['editor', 'reviewer'],
+      }),
   },
   hooks: {
+    beforeChange: [
+      createTranslatorBeforeChangeGuard({
+        collectionSlug: 'media',
+        blockUploadFile: true,
+        allowedNonLocalizedFields: ['url', 'thumbnailURL'],
+      }),
+    ],
     afterChange: [auditHooks.afterChange],
     afterDelete: [auditHooks.afterDelete],
   },

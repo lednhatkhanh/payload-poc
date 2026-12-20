@@ -78,7 +78,7 @@ Running `pnpm --filter cms seed` twice back-to-back produces **zero duplicates**
 - **16 Pages** covering **all 7 shipping layout blocks** (`hero`, `serviceGrid`, `localOffices`, `schedulesCutoffs`, `localChargesTariffs`, `advisoryBanner`, `richContent`), **embedded Lexical blocks**, and all editorial states (`draft`, `in_review`, `changes_requested`, `approved`/`published`)
 - **15 News Articles** covering **all 5 categories** (`advisory`, `service-update`, `press-release`, `local-notice`, `sustainability`) across all 7 regions and all 4 editorial states
 - **8 Tenant-Scoped Localized Forms** (`global-inquiry`, `contact-our-sales-team`, `vn-bl-amendment`, `jp-bl-amendment`, `sg-local-feedback`, `de-equipment-release`, `us-bl-amendment`, `us-customer-inquiry`)
-- **6 Role-Specific Demo Users**
+- **10 Role-Specific Demo Users**
 
 ---
 
@@ -116,7 +116,7 @@ Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallba
    - Multilingual (`en`/`vi`/`ja` labels): Global portal (`global-inquiry` in `en`/`vi`/`ja`), Vietnam portal (`vn-bl-amendment` in `en`/`vi`), and Japan portal (`jp-bl-amendment` in `en`/`ja`)
    - Global Sales & English-seeded (`en`) examples: `contact-our-sales-team`, Singapore (`sg-local-feedback`), Germany (`de-equipment-release`), and United States (`us-bl-amendment`, `us-customer-inquiry`)
 2. Open **`http://localhost:3000/en/contact-us`** to show Customer Service vs. Sales routing cards and the searchable Local Offices directory, then launch the **2-step Sales Team inquiry wizard** at **`http://localhost:3000/en/contact-us/contact-our-sales-team`**.
-3. Submit a test B/L amendment on the Vietnam portal and inspect **Form Submissions** as `global-admin@one-poc.example` or `vn-admin@one-poc.example`.
+3. Submit a test B/L amendment on the Vietnam portal and inspect **Form Submissions** as `global-admin@one-poc.example` or `vn-reviewer@one-poc.example`.
 4. Explain the security guarantee in `apps/cms/src/plugins/formBuilder.ts`: the `tenant` field on `form-submissions` has `create: () => false` / `update: () => false` and is derived strictly **server-side** from the parent form (`stampSubmissionTenantFromForm`), preventing spoofed cross-tenant submissions.
 
 ### Step 6: Cross-App Live Preview & On-Demand Cache Revalidation
@@ -128,7 +128,7 @@ Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallba
 ### Step 7: Free/OSS Editorial Review Workflow & Scheduled Publishing
 1. Sign in as **`vn-editor@one-poc.example`** and open **`Cat Lai & CMIT Terminal Guide`** (`reviewStatus: in_review`) or **`Lunar New Year 2027 Export Cut-offs`** (`reviewStatus: changes_requested`, noting reviewer feedback).
    - Attempt to set `_status: published` or `reviewStatus: approved` — blocked server-side with `403`.
-2. Sign in as **`vn-admin@one-poc.example`** or **`global-reviewer@one-poc.example`** and approve `terminal-guide` (`reviewStatus: approved` + **Publish** or **Schedule Publish**).
+2. Sign in as **`vn-reviewer@one-poc.example`** or **`global-reviewer@one-poc.example`** and approve `terminal-guide` (`reviewStatus: approved` + **Publish** or **Schedule Publish**).
    - Each transition enqueues an async `notifyEditorialReview` job in Payload's Jobs Queue (`apps/cms/src/workflows/editorialReview.ts`).
 
 ### Step 8: Append-Only Audit Logs (Mutations, Logins, Redaction & Immutability)
@@ -136,7 +136,7 @@ Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallba
    - Show entries for seeded mutations and your recent logins across `users`, `pages`, `news`, `forms`, `media`, and `tenants`.
    - Confirm sensitive secret keys (`password`, `salt`, `hash`, `token`, `apiKey`, etc.) are **stripped/omitted** from logged `metadata`, whereas `submissionData` PII values are replaced with `'[REDACTED]'`.
    - Confirm `create`, `update`, and `delete` are hardcoded `false` (append-only immutability).
-2. Switch to **`vn-admin@one-poc.example`**: Audit Logs are filtered strictly to Vietnam (`tenant == vn`). Switch to **`vn-editor@one-poc.example`**: Audit Log access is denied.
+2. Switch to **`vn-reviewer@one-poc.example`**: Audit Logs are filtered strictly to Vietnam (`tenant == vn`). Switch to **`vn-editor@one-poc.example`**: Audit Log access is denied.
 
 ### Step 9: Tenant-Scoped Payload MCP Server (`POST /api/mcp`)
 1. As `global-admin@one-poc.example` and `vn-editor@one-poc.example`, issue MCP API keys under **MCP API Keys** in Payload Admin.

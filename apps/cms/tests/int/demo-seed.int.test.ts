@@ -495,17 +495,34 @@ describe('Stakeholder demo seed idempotency & coverage', () => {
 
     const userByEmail = new Map(usersRes.docs.map((user) => [user.email, user]));
     expect(userByEmail.get('global-admin@one-poc.example')?.globalRoles).toContain('global-admin');
+    expect(userByEmail.get('global-editor@one-poc.example')?.globalRoles).toContain(
+      'global-editor',
+    );
     expect(userByEmail.get('global-reviewer@one-poc.example')?.globalRoles).toContain(
       'global-reviewer',
     );
-    expect(userByEmail.get('vn-admin@one-poc.example')?.tenants?.[0]?.roles).toContain(
-      'country-admin',
+    expect(userByEmail.get('global-translator@one-poc.example')?.globalRoles).toContain(
+      'global-translator',
+    );
+    expect(userByEmail.get('global-translator@one-poc.example')?.allowedLocales).toEqual(
+      expect.arrayContaining(['vi', 'ja']),
+    );
+    expect(userByEmail.get('vn-reviewer@one-poc.example')?.tenants?.[0]?.roles).toContain(
+      'reviewer',
     );
     expect(userByEmail.get('vn-editor@one-poc.example')?.tenants?.[0]?.roles).toContain('editor');
-    expect(userByEmail.get('jp-admin@one-poc.example')?.tenants?.[0]?.roles).toContain(
-      'country-admin',
+    expect(userByEmail.get('vn-translator@one-poc.example')?.tenants?.[0]?.roles).toContain(
+      'translator',
+    );
+    expect(userByEmail.get('vn-translator@one-poc.example')?.allowedLocales).toEqual(['vi']);
+    expect(userByEmail.get('jp-reviewer@one-poc.example')?.tenants?.[0]?.roles).toContain(
+      'reviewer',
     );
     expect(userByEmail.get('jp-editor@one-poc.example')?.tenants?.[0]?.roles).toContain('editor');
+    expect(userByEmail.get('jp-translator@one-poc.example')?.tenants?.[0]?.roles).toContain(
+      'translator',
+    );
+    expect(userByEmail.get('jp-translator@one-poc.example')?.allowedLocales).toEqual(['ja']);
 
     const vnEditor = userByEmail.get('vn-editor@one-poc.example');
     const vnEditorPages = await payload.find({

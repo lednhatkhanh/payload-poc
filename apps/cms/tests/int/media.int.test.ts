@@ -365,7 +365,7 @@ describe('CMS public GCS media management (Sharp, crop, focal point, localizatio
           size: pngBuffer.length,
         },
       }),
-    ).rejects.toThrow(/invalid/i);
+    ).rejects.toThrow(/not allowed|forbidden/i);
 
     // Vietnam Editor cannot update or delete Japan media
     await expect(

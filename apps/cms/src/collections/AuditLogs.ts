@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { getCountryAdminTenantIds, isGlobalAdmin } from '../access/roles.ts';
+import { buildTenantScopedAccess } from '../access/roles.ts';
 
 export const AUDIT_LOG_ACTIONS = [
   { label: 'Create', value: 'create' },
@@ -26,26 +26,11 @@ export const AuditLogs: CollectionConfig = {
     create: () => false,
     update: () => false,
     delete: () => false,
-    read: ({ req }) => {
-      if (!req.user) {
-        return false;
-      }
-
-      if (isGlobalAdmin(req.user)) {
-        return true;
-      }
-
-      const countryAdminTenantIds = getCountryAdminTenantIds(req.user);
-      if (countryAdminTenantIds.length === 0) {
-        return false;
-      }
-
-      return {
-        tenant: {
-          in: countryAdminTenantIds,
-        },
-      };
-    },
+    read: ({ req }) =>
+      buildTenantScopedAccess(req.user, {
+        allowGlobalRoles: ['global-reviewer'],
+        allowTenantRoles: ['reviewer'],
+      }),
   },
   fields: [
     {

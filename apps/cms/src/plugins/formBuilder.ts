@@ -1,7 +1,121 @@
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder';
-import { type CollectionBeforeChangeHook, ValidationError } from 'payload';
+import { APIError, type CollectionBeforeChangeHook, ValidationError, type Where } from 'payload';
+import {
+  assertOnlyAllowedFieldsChanged,
+  assertOnlyLocalizedFieldsChanged,
+  hasAnyLocalizedFieldChanged,
+} from '../access/guards.ts';
+import {
+  buildTenantScopedAccess,
+  canEditTenant,
+  canReviewTenant,
+  canTranslateLocale,
+  canTranslateTenant,
+  getEditableTenantIds,
+  getReviewableTenantIds,
+  isGlobalAdmin,
+  isGlobalEditor,
+  isGlobalReviewer,
+  isTranslatorOnly,
+  isUserWithRoles,
+} from '../access/roles.ts';
 import { createAuditHooks } from '../hooks/auditLog.ts';
 import { extractRelationId } from '../lib/relations.ts';
+
+const FORM_REVIEWER_ALLOWED_FIELDS: ReadonlySet<string> = new Set(['published']);
+const FORM_TRANSLATOR_ALLOWED_FIELDS: ReadonlySet<string> = new Set([]);
+
+const enforceFormRoleRules: CollectionBeforeChangeHook = ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  if (!req.user || !isUserWithRoles(req.user)) {
+    return data;
+  }
+
+  const original = originalDoc as
+    | ({ published?: boolean; tenant?: unknown } & Record<string, unknown>)
+    | undefined;
+  const tenantId = extractRelationId(data.tenant ?? original?.tenant);
+
+  if (isGlobalAdmin(req.user)) {
+    return data;
+  }
+
+  const canEdit = canEditTenant(req.user, tenantId);
+  const canReview = canReviewTenant(req.user, tenantId);
+  const canTranslate = canTranslateTenant(req.user, tenantId);
+
+  if (operation === 'create') {
+    if (!canEdit) {
+      throw new APIError('Only Admins and Editors can create forms.', 403, undefined, true);
+    }
+    if (data.published === true && !canReview) {
+      throw new APIError('Editors cannot publish forms directly.', 403, undefined, true);
+    }
+    return data;
+  }
+
+  if (!canEdit && !canReview && !canTranslate) {
+    throw new APIError('You do not have permission to update this form.', 403, undefined, true);
+  }
+
+  if (
+    !canReview &&
+    data.published !== undefined &&
+    Boolean(data.published) !== Boolean(original?.published)
+  ) {
+    throw new APIError(
+      'Only Reviewers and Admins can publish or unpublish forms.',
+      403,
+      undefined,
+      true,
+    );
+  }
+
+  const collectionConfig = req.payload.collections.forms?.config;
+  if (canReview && !canEdit && !canTranslate && collectionConfig) {
+    assertOnlyAllowedFieldsChanged({
+      allowedTopLevelFields: FORM_REVIEWER_ALLOWED_FIELDS,
+      data,
+      errorMessage: 'Reviewers may only update the published state on forms.',
+      fields: collectionConfig.fields,
+      originalDoc: original,
+    });
+  } else if (canTranslate && !canEdit && collectionConfig) {
+    assertOnlyLocalizedFieldsChanged({
+      allowedNonLocalizedFields: canReview
+        ? FORM_REVIEWER_ALLOWED_FIELDS
+        : FORM_TRANSLATOR_ALLOWED_FIELDS,
+      data,
+      errorMessage: 'Translators may only update localized fields on forms.',
+      fields: collectionConfig.fields,
+      originalDoc: original,
+    });
+
+    if (
+      !canReview ||
+      hasAnyLocalizedFieldChanged({
+        data,
+        fields: collectionConfig.fields,
+        originalDoc: original,
+      })
+    ) {
+      if (!canTranslateLocale(req.user, req.locale)) {
+        throw new APIError(
+          'Translators may only update their assigned locales.',
+          403,
+          undefined,
+          true,
+        );
+      }
+    }
+  }
+
+  return data;
+};
 
 const formAuditHooks = createAuditHooks('forms');
 const formSubmissionAuditHooks = createAuditHooks('form-submissions');
@@ -121,11 +235,95 @@ export const shippingFormBuilderPlugin = formBuilderPlugin({
           },
         };
       },
-      create: ({ req }) => Boolean(req.user),
-      update: ({ req }) => Boolean(req.user),
-      delete: ({ req }) => Boolean(req.user),
+      create: ({ req, data }) => {
+        if (!isUserWithRoles(req.user)) {
+          return false;
+        }
+        if (isGlobalAdmin(req.user)) {
+          return true;
+        }
+        const record = data as { published?: unknown; tenant?: unknown } | undefined;
+        const tenantId = extractRelationId(record?.tenant);
+        const wantsPublished = record?.published === true;
+
+        if (tenantId !== null) {
+          if (!canEditTenant(req.user, tenantId)) {
+            return false;
+          }
+          return wantsPublished ? canReviewTenant(req.user, tenantId) : true;
+        }
+
+        const canCreateAny = isGlobalEditor(req.user) || getEditableTenantIds(req.user).length > 0;
+        if (!canCreateAny) {
+          return false;
+        }
+        if (wantsPublished) {
+          return isGlobalReviewer(req.user) || getReviewableTenantIds(req.user).length > 0;
+        }
+        return true;
+      },
+      update: ({ req, data }) => {
+        if (!isUserWithRoles(req.user)) {
+          return false;
+        }
+        if (
+          isTranslatorOnly(req.user) &&
+          data !== undefined &&
+          !canTranslateLocale(req.user, req.locale)
+        ) {
+          return false;
+        }
+        return buildTenantScopedAccess(req.user, {
+          allowGlobalRoles: ['global-editor', 'global-reviewer', 'global-translator'],
+          allowTenantRoles: ['editor', 'reviewer', 'translator'],
+        });
+      },
+      delete: ({ req }) => {
+        if (!isUserWithRoles(req.user)) {
+          return false;
+        }
+        if (isGlobalAdmin(req.user) || isGlobalReviewer(req.user)) {
+          return true;
+        }
+
+        const clauses: Where[] = [];
+        const reviewableTenantIds = getReviewableTenantIds(req.user);
+        if (reviewableTenantIds.length > 0) {
+          clauses.push({
+            tenant: {
+              in: reviewableTenantIds,
+            },
+          });
+        }
+
+        if (isGlobalEditor(req.user)) {
+          clauses.push({
+            published: {
+              equals: false,
+            },
+          });
+        } else {
+          const editableTenantIds = getEditableTenantIds(req.user);
+          if (editableTenantIds.length > 0) {
+            clauses.push({
+              and: [{ tenant: { in: editableTenantIds } }, { published: { equals: false } }],
+            });
+          }
+        }
+
+        if (clauses.length === 0) {
+          return false;
+        }
+        if (clauses.length === 1) {
+          return clauses[0]!;
+        }
+        return {
+          or: clauses,
+        };
+      },
     },
     hooks: {
+      beforeChange: [enforceFormRoleRules],
       afterChange: [formAuditHooks.afterChange],
       afterDelete: [formAuditHooks.afterDelete],
     },
@@ -151,7 +349,7 @@ export const shippingFormBuilderPlugin = formBuilderPlugin({
       {
         name: 'published',
         type: 'checkbox',
-        defaultValue: true,
+        defaultValue: false,
         admin: {
           position: 'sidebar',
         },
@@ -165,9 +363,13 @@ export const shippingFormBuilderPlugin = formBuilderPlugin({
     },
     access: {
       create: () => true,
-      read: ({ req }) => req.user?.collection === req.payload.config.admin.user,
+      read: ({ req }) =>
+        buildTenantScopedAccess(req.user, {
+          allowGlobalRoles: ['global-reviewer'],
+          allowTenantRoles: ['reviewer'],
+        }),
       update: () => false,
-      delete: ({ req }) => Boolean(req.user),
+      delete: ({ req }) => isGlobalAdmin(req.user),
     },
     fields: ({ defaultFields }) => [
       {

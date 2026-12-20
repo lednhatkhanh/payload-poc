@@ -1,4 +1,9 @@
 import type { CollectionConfig } from 'payload';
+import {
+  createEditorCreateAccess,
+  createEditorOrTranslatorUpdateAccess,
+  createTranslatorBeforeChangeGuard,
+} from '../access/guards.ts';
 import { isGlobalAdmin } from '../access/roles.ts';
 
 export const Navigation: CollectionConfig = {
@@ -8,9 +13,16 @@ export const Navigation: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
+    create: createEditorCreateAccess(),
+    update: createEditorOrTranslatorUpdateAccess(),
     delete: ({ req }) => isGlobalAdmin(req.user),
+  },
+  hooks: {
+    beforeChange: [
+      createTranslatorBeforeChangeGuard({
+        collectionSlug: 'navigation',
+      }),
+    ],
   },
   fields: [
     {

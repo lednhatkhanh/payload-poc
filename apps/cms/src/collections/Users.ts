@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload';
 import { isGlobalAdmin } from '../access/roles.ts';
 import { createAuditHooks } from '../hooks/auditLog.ts';
 import { resolveAuthCookieOptions } from '../lib/preview.ts';
+import { LOCALE_OPTIONS } from './Tenants.ts';
 
 const auditHooks = createAuditHooks('users');
 const authCookies = resolveAuthCookieOptions();
@@ -13,7 +14,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'email',
-    defaultColumns: ['email', 'name', 'globalRoles'],
+    defaultColumns: ['email', 'name', 'globalRoles', 'allowedLocales'],
   },
   access: {
     read: ({ req }) => Boolean(req.user),
@@ -42,8 +43,25 @@ export const Users: CollectionConfig = {
       },
       options: [
         { label: 'Global Admin', value: 'global-admin' },
+        { label: 'Global Editor', value: 'global-editor' },
         { label: 'Global Reviewer', value: 'global-reviewer' },
+        { label: 'Global Translator', value: 'global-translator' },
       ],
+    },
+    {
+      name: 'allowedLocales',
+      type: 'select',
+      hasMany: true,
+      saveToJWT: true,
+      access: {
+        create: ({ req }) => isGlobalAdmin(req.user),
+        update: ({ req }) => isGlobalAdmin(req.user),
+      },
+      admin: {
+        description:
+          'Languages this user may translate when assigned a Global or Country Translator role.',
+      },
+      options: [...LOCALE_OPTIONS],
     },
   ],
 };

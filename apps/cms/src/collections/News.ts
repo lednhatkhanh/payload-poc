@@ -9,6 +9,7 @@ import {
   createEditorialAfterChangeHook,
   createEditorialBeforeChangeHook,
   editorialCreateAccess,
+  editorialDeleteAccess,
   editorialReadAccess,
   editorialReviewFields,
   editorialUpdateAccess,
@@ -54,7 +55,7 @@ export const News: CollectionConfig = {
     read: editorialReadAccess,
     create: editorialCreateAccess,
     update: editorialUpdateAccess,
-    delete: ({ req }) => Boolean(req.user),
+    delete: editorialDeleteAccess,
   },
   hooks: {
     beforeValidate: [

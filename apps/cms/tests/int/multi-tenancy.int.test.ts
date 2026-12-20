@@ -281,7 +281,7 @@ describe('CMS multi-tenancy & role isolation boundary', () => {
           published: false,
         },
       }),
-    ).rejects.toThrow(/invalid/i);
+    ).rejects.toThrow(/not allowed|forbidden/i);
 
     // Vietnam Editor cannot update or delete Japan page
     await expect(

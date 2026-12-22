@@ -1,6 +1,6 @@
 # Pre-Demo Self-Testing Checklist
 
-> **Companion to:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
+> **Companion to:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [PDF User Guide](./ONE-Payload-CMS-User-Guide.pdf) • [Presentation Scenario & Q&A (PDF)](./ONE-Presentation-Scenario-and-QA.pdf) • [Stakeholder Demo Guide & Enterprise Pitch Kit](./stakeholder-demo-and-enterprise-pitch.md)  
 > **Purpose:** Complete end-to-end dry-run checklist to verify every live feature, role boundary, media asset, and talking point **before** presenting the ONE Global Shipping Portal POC (`payload-poc`) to stakeholders.  
 > **Current State:** Branch `main` (PR #30 merged) • 7-role RBAC (10 demo accounts), explicit manual **Save Draft** (`autosave: false`), per-locale publishing (`defaultLocalePublishOption: 'active'`) with English fallback, role-locked Admin UI fields, and **13 Playwright E2E tests** in CI • Initial committed migration `apps/cms/src/migrations/20261219_033827_initial_schema.ts` • **10 real maritime media assets** in GCS / seeded locally • **8 tenant-scoped localized forms**.
 
@@ -8,21 +8,21 @@
 
 ## 1. Quick Reference: Live Cloud Run & Local Fallback URLs
 
-| Surface | Live Cloud Run (`asia-southeast1`) | Local Fallback |
+| Surface | Live Demo (`khanhle.space`) | Local Fallback |
 | :--- | :--- | :--- |
-| **Storefront (EN)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en` | `http://localhost:3000/en` |
-| **Storefront (VI / JA)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
-| **Local Information Directory** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/local-information` | `http://localhost:3000/en/local-information` |
-| **Vietnam Country Portal (6-Tab)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
-| **Japan Country Portal (JA)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
-| **Contact Us Hub** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/contact-us` | `http://localhost:3000/en/contact-us` |
-| **2-Step Sales Inquiry Wizard** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/contact-us/contact-our-sales-team` | `http://localhost:3000/en/contact-us/contact-our-sales-team` |
-| **Unified Newsroom** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/newsroom` | `http://localhost:3000/en/newsroom` |
-| **Global Services (JA Fallback Demo)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/ja/services` | `http://localhost:3000/ja/services` |
-| **Global Sustainability** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/sustainability` | `http://localhost:3000/en/sustainability` |
-| **Payload CMS Admin** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/admin` | `http://localhost:3001/admin` |
-| **Audit Logs** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
-| **Payload MCP Endpoint** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/api/mcp` | `http://localhost:3001/api/mcp` |
+| **Storefront (EN)** | `https://one.khanhle.space/en` | `http://localhost:3000/en` |
+| **Storefront (VI / JA)** | `https://one.khanhle.space/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
+| **Local Information Directory** | `https://one.khanhle.space/en/local-information` | `http://localhost:3000/en/local-information` |
+| **Vietnam Country Portal (6-Tab)** | `https://one.khanhle.space/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
+| **Japan Country Portal (JA)** | `https://one.khanhle.space/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
+| **Contact Us Hub** | `https://one.khanhle.space/en/contact-us` | `http://localhost:3000/en/contact-us` |
+| **2-Step Sales Inquiry Wizard** | `https://one.khanhle.space/en/contact-us/contact-our-sales-team` | `http://localhost:3000/en/contact-us/contact-our-sales-team` |
+| **Unified Newsroom** | `https://one.khanhle.space/en/newsroom` | `http://localhost:3000/en/newsroom` |
+| **Global Services (JA Fallback Demo)** | `https://one.khanhle.space/ja/services` | `http://localhost:3000/ja/services` |
+| **Global Sustainability** | `https://one.khanhle.space/en/sustainability` | `http://localhost:3000/en/sustainability` |
+| **Payload CMS Admin** | `https://cms.khanhle.space/admin` | `http://localhost:3001/admin` |
+| **Audit Logs** | `https://cms.khanhle.space/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
+| **Payload MCP Endpoint** | `https://cms.khanhle.space/api/mcp` | `http://localhost:3001/api/mcp` |
 | **Health Checks** | `.../api/health` (both `web` and `cms`) | `http://localhost:3000/api/health` • `:3001/api/health` |
 
 ---
@@ -32,8 +32,8 @@
 ### Live Cloud Run & Neon Health & Browser Setup
 - [ ] Storefront and CMS health checks return HTTP `200`:
   ```bash
-  curl -fsS -o /dev/null -w "web: %{http_code}\n" https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/api/health
-  curl -fsS -o /dev/null -w "cms: %{http_code}\n" https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/api/health
+  curl -fsS -o /dev/null -w "web: %{http_code}\n" https://one.khanhle.space/api/health
+  curl -fsS -o /dev/null -w "cms: %{http_code}\n" https://cms.khanhle.space/api/health
   ```
 - [ ] Cloud Run services are healthy (optional if you have `gcloud` configured):
   ```bash
@@ -88,7 +88,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 ## 4. Feature-by-Feature Self-Test Checklist (12 Areas)
 
 ### Test 1: Homepage, Real Photography & Quick Operations (Slide 6)
-- [ ] Open `https://web.136.81.119.34.nip.io/en` and verify the Maritime Editorial theme renders cleanly (`#0B192C` deep navy utility bar/footer, `#BD0E72` ONE magenta primary buttons, `#F6F8FB` mist background).
+- [ ] Open `https://one.khanhle.space/en` and verify the Maritime Editorial theme renders cleanly (`#0B192C` deep navy utility bar/footer, `#BD0E72` ONE magenta primary buttons, `#F6F8FB` mist background).
 - [ ] Verify the hero banner shows real maritime fleet photography (not placeholder/cartoon SVGs) with readable text contrast.
 - [ ] Verify the primary navigation has **no duplicate links** and clicking **Track Cargo** scrolls to and focuses the Quick Operations bar.
 - [ ] Test the interactive floating Quick Operations bar: enter a container number (e.g., `ONEU9876543`) and click **Track Shipment** to inspect the inline sample tracking status card; test **Schedules** → `/services` and **Quote** / **Book** → `/contact-us/contact-our-sales-team`.
@@ -174,11 +174,11 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Verify **`vn-reviewer@one-poc.example`** sees **only `vn` Audit Logs**, and **`vn-editor@one-poc.example`** is **denied access** to Audit Logs entirely.
 
 ### Test 11: Tenant-Scoped Payload MCP Server (`POST /api/mcp`) (Slide 10)
-- [ ] Under **MCP API Keys** in Payload Admin, generate (or locate) one API key for **`global-admin@one-poc.example`** and one API key for **`vn-editor@one-poc.example`**. *(Store keys temporarily in shell variables; never commit them or show raw keys in slides!)*
+- [ ] **Pre-create keys first:** Zero MCP API keys are seeded by default on Cloud Run. Under **MCP → API Keys** in Payload Admin, create one API key for **`global-admin@one-poc.example`** and one API key for **`vn-editor@one-poc.example`**. *(Store keys temporarily in shell variables; never commit them or show raw keys in slides!)*
 - [ ] Test **Global Admin** key against the live endpoint:
   ```bash
   export GLOBAL_MCP_KEY="<paste-global-admin-key>"
-  curl -sS -X POST https://cms.136.81.119.34.nip.io/api/mcp \
+  curl -sS -X POST https://cms.khanhle.space/api/mcp \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
     -H "Authorization: users API-Key ${GLOBAL_MCP_KEY}" \
@@ -196,7 +196,7 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 - [ ] Test **Vietnam Editor** key:
   ```bash
   export VN_EDITOR_MCP_KEY="<paste-vn-editor-key>"
-  curl -sS -X POST https://cms.136.81.119.34.nip.io/api/mcp \
+  curl -sS -X POST https://cms.khanhle.space/api/mcp \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
     -H "Authorization: users API-Key ${VN_EDITOR_MCP_KEY}" \
@@ -211,19 +211,20 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
     }' | jq .
   ```
   - [ ] Confirm response shows **only `tenantCount: 1` (`vn`)**, **`pages: 3`**, **`news: 2`** (`overrideAuth` + `overrideAccess: false`).
-- [ ] Optional: swap `https://cms.136.81.119.34.nip.io/api/mcp` for `http://localhost:3001/api/mcp` if testing local fallback.
+- [ ] Optional: swap `https://cms.khanhle.space/api/mcp` for `http://localhost:3001/api/mcp` if testing local fallback.
 
 ### Test 12: Rehearsal Cleanup & Post-Demo Teardown (Slides 11 & 12)
 - [ ] **Before the live demo:** Revert any rehearsal changes:
   - Restore `vn/terminal-guide` back to `_status: draft` / `reviewStatus: in_review` if you published it during Test 7.
   - Undo any temporary `[Preview Check]` text edit from Test 8.
-  - Note: re-running `pnpm --filter cms seed` (or the K8s seed Job with `SEED_REFRESH_MEDIA=1` if media ever needs refreshing) is idempotent and sends zero outbound webhooks.
-- [ ] **After the stakeholder demo window ends** (when ready to drop GCP spend from `~$1.70–$3/day` to **`$0.00/mo`**):
+  - Note: re-running `pnpm --filter cms seed` is idempotent and sends zero outbound webhooks.
+- [ ] **T-5 min warm-up:** Cloud Run (`min_instance_count = 0`) and Neon PostgreSQL scale to zero when idle. Curl both `/api/health` endpoints and `/en` before stakeholders join.
+- [ ] **After the stakeholder demo window ends** (when ready to destroy GCP resources):
   ```bash
   ./infra/scripts/teardown.sh
   ```
-  - Phase 1 deletes `HTTPRoute`, `Gateway`, `Ingress`, `LoadBalancer` Services, `PVC`, and Namespace `payload-poc`, polling until GCP forwarding rules/disks clear (prevents orphaned `~$18.25/mo` Load Balancers).
-  - Phase 2 runs `terraform destroy` on `infra/terraform` (no lingering PSA peering or Terraform state bucket).
+  - Runs `terraform destroy` on `infra/terraform` (Cloud Run services, Artifact Registry, GCS bucket, IAM service accounts, Secret Manager secrets) and lists remaining resources.
+  - Remember to pause or delete the external **Neon PostgreSQL** project separately if no longer needed.
 
 ---
 
@@ -231,16 +232,17 @@ Default password for all POC accounts: **`OnePocDemo!2026`** (overridable via `D
 
 Flagged ahead of time so nothing catches you off guard during the live walkthrough:
 
-1. **Header logo on the live portal vs. slide deck:** The slide deck uses the official ONE SVG logo (`logo.8b5ca3fe.svg`), while the live GKE portal header still displays the seeded thumbnail (`one-global-brand-mark-1-400x300.png`). This was intentionally left unchanged for this POC pass.
-2. **Database migrations vs. local push:** Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts`. Local dev (`NODE_ENV !== 'production'`) uses Drizzle `push: true`.
-3. **Local `pnpm build` inside sandboxed terminals:** If running Next.js builds inside strict OS sandboxes that block loopback TCP, Turbopack PostCSS child processes can hit `connect EPERM 127.0.0.1` (not an `nbox` bug — it builds cleanly in CI and Docker).
+1. **Live Preview routes:** Works natively across `cms.khanhle.space` ↔ `one.khanhle.space` on subpages and news detail routes (e.g., `/en/services`, `/en/local-information/vn/terminal-guide`, `ae-jebel-ali-transit-enhancement`). Draft mode is not yet wired on `home`.
+2. **Header logo on global storefront vs. slide deck:** The slide deck uses the official ONE SVG logo (`logo.8b5ca3fe.svg`), while the global portal header shows the seeded ship thumbnail (`one-global-brand-mark-13.png`). The Vietnam portal displays the crisp magenta `ONE` mark.
+3. **Database migrations vs. local push:** Production runs versioned Drizzle migrations committed at `apps/cms/src/migrations/20261219_033827_initial_schema.ts`. Local dev (`NODE_ENV !== 'production'`) uses Drizzle `push: true`.
+4. **Local `pnpm build` inside sandboxed terminals:** If running Next.js builds inside strict OS sandboxes that block loopback TCP, Turbopack PostCSS child processes can hit `connect EPERM 127.0.0.1` (not an `nbox` bug — it builds cleanly in CI and Docker).
 
 ### Quick Executive Q&A Cheat Sheet
 
 | Likely Question | Concise Answer |
 | :--- | :--- |
-| **"Why not just stay on Drupal multisite?"** | 27 databases, YAML config drift across countries, and `drush` upgrades × 27 create operational risk. Payload consolidates into 1 PostgreSQL DB, 1 Git-controlled TypeScript schema, and 1 `payload migrate`. |
+| **"Why leave Drupal on Acquia?"** | 27 databases, Site Factory config drift, paid Content Hub sync jobs, and Acquia AWS hosting markups multiply cost and IT bottlenecks. Payload consolidates into 1 PostgreSQL 18 DB on ONE's own GCP with 1 Git-controlled schema and 1 CI/CD migration. |
 | **"Is the POC free in production?"** | Yes — MIT OSS Payload is **\$0** license cost with unlimited users/tenants/locales. We recommend evaluating **Payload Enterprise** selectively for turnkey SAML/OIDC SSO, click-to-edit Visual Editor, Approval Workflows, Compliance Audit Logs, and SLAs. |
-| **"Why Cloud SQL Auth Proxy instead of Private IP / PSA?"** | Public IP with empty `authorized_networks` + Auth Proxy sidecar + Workload Identity provides encrypted IAM-authenticated access while completely avoiding the GCP Private Service Access (PSA) teardown trap on ephemeral POC environments. |
+| **"How do we guarantee 99.95% uptime across 27 portals?"** | Multi-zone **GKE Autopilot** (stateless auto-scaling web & CMS pods) + **HA Cloud SQL PostgreSQL 18** (failover + PITR) + **GCS bucket + Cloud CDN** behind **Cloud Armor WAF** (~**\$800–900/mo** on ONE's GCP). |
 | **"Is the MCP server safe for AI agents?"** | Yes — `POST /api/mcp` runs with `overrideAuth` + `overrideAccess: false`, meaning every AI query and write inherits the exact multi-tenant RBAC of the authenticated user's API key (zero cross-tenant leakage). |
-| **"How fast can we tear down GCP costs?"** | One command (`./infra/scripts/teardown.sh`) runs a two-phase drain + `terraform destroy`, returning monthly cost to **\$0.00/mo** with zero orphaned Load Balancers. |
+| **"How do we migrate 27 sites without downtime?"** | Phased regional waves with dual-run UAT, repeatable ETL scripts, complete 301 SEO redirects, and zero-downtime DNS cutover — no big-bang switch. |

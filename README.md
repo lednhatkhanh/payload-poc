@@ -4,7 +4,9 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 
 ## Quick Links
 
-- **[Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit)** — Stakeholder business case, live POC screenshots, GCP cost forecast, and migration roadmap.
+- **[Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit)** — Stakeholder business case vs. Drupal on Acquia, live POC screenshots, GCP cost forecast, and Next-Bigger-POC roadmap.
+- **[User Guide Manual (PDF)](./docs/ONE-Payload-CMS-User-Guide.pdf)** — Complete illustrated manual for content owners and admins (live URLs, 10 accounts, 7-role RBAC, creating tenants/users/content, publishing workflow, translation workflow, forms, audit logs, and MCP).
+- **[Presentation Scenario & Q&A Battlecards (PDF)](./docs/ONE-Presentation-Scenario-and-QA.pdf)** — Presenter-optimized 6-page cockpit with slide-by-slide cues, 6-act live demo script, and 24 Acquia/Drupal, content, security, and TCO Q&A battlecards.
 - **[Pre-Demo Self-Testing Checklist](./docs/pre-demo-testing-checklist.md)** — Live HTTPS Cloud Run URLs, 12-area dry-run checklist aligned to the 16-slide deck, and executive Q&A cheat sheet.
 - **[Stakeholder Demo Guide & Enterprise Pitch Kit](./docs/stakeholder-demo-and-enterprise-pitch.md)** — Executive summary (27 Drupal sites → 1 Payload monorepo), demo accounts, step-by-step live walkthrough, and MIT OSS vs. Payload Enterprise comparison.
 - **[Primary-Source Architecture Research](./docs/research/payload-cms-poc-architecture.md)** — Verified technical decisions, framework trade-offs, and GCP teardown checklist.

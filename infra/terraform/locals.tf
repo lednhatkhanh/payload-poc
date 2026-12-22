@@ -22,11 +22,14 @@ locals {
   cms_deterministic_url = "https://${local.cms_service_name}-${data.google_project.current.number}.${var.region}.run.app"
   web_deterministic_url = "https://${local.web_service_name}-${data.google_project.current.number}.${var.region}.run.app"
 
+  cms_public_url = var.cms_url != "" ? var.cms_url : local.cms_deterministic_url
+  web_public_url = var.web_url != "" ? var.web_url : local.web_deterministic_url
+
   effective_bucket_cors_origins = distinct(concat(
     var.bucket_cors_origins,
     [
-      var.cms_url != "" ? var.cms_url : local.cms_deterministic_url,
-      var.web_url != "" ? var.web_url : local.web_deterministic_url,
+      local.cms_public_url,
+      local.web_public_url,
     ],
   ))
 }

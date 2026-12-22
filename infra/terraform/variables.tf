@@ -1,5 +1,11 @@
+variable "allow_unauthenticated" {
+  description = "Whether to allow unauthenticated public HTTPS requests to Cloud Run services."
+  type        = bool
+  default     = true
+}
+
 variable "bucket_cors_origins" {
-  description = "Allowed CORS origins for direct browser uploads/downloads against the GCS media bucket."
+  description = "Additional allowed CORS origins for the GCS media bucket (Cloud Run URLs are appended automatically)."
   type        = list(string)
   default     = ["http://localhost:3000", "http://localhost:3001"]
 }
@@ -10,33 +16,46 @@ variable "bucket_public_read" {
   default     = true
 }
 
-variable "database_name" {
-  description = "Name of the PostgreSQL database created for Payload CMS."
+variable "cms_cpu" {
+  description = "CPU limit for the Payload CMS Cloud Run service."
   type        = string
-  default     = "payload"
+  default     = "1"
 }
 
-variable "database_tier" {
-  description = "Cloud SQL machine tier. Shared-core tiers (db-f1-micro, db-g1-small) require ENTERPRISE edition."
+variable "cms_image" {
+  description = "Container image URI for the Payload CMS Cloud Run service (required when deploy_services=true)."
   type        = string
-  default     = "db-f1-micro"
+  default     = ""
 }
 
-variable "database_user" {
-  description = "Name of the PostgreSQL user created for Payload CMS."
-  type        = string
-  default     = "payload_app"
+variable "cms_max_instances" {
+  description = "Maximum number of instances for the Payload CMS Cloud Run service."
+  type        = number
+  default     = 3
 }
 
-variable "database_version" {
-  description = "Cloud SQL PostgreSQL major version."
+variable "cms_memory" {
+  description = "Memory limit for the Payload CMS Cloud Run service."
   type        = string
-  default     = "POSTGRES_18"
+  default     = "1Gi"
+}
 
-  validation {
-    condition     = contains(["POSTGRES_16", "POSTGRES_17", "POSTGRES_18"], var.database_version)
-    error_message = "database_version must be POSTGRES_16, POSTGRES_17, or POSTGRES_18."
-  }
+variable "cms_min_instances" {
+  description = "Minimum number of instances for the Payload CMS Cloud Run service (0 for scale-to-zero)."
+  type        = number
+  default     = 0
+}
+
+variable "cms_url" {
+  description = "Optional public CMS URL override (defaults to the deterministic Cloud Run URL)."
+  type        = string
+  default     = ""
+}
+
+variable "deploy_services" {
+  description = "Whether to create or update the Cloud Run services (set false on initial bootstrap before secrets and images exist)."
+  type        = bool
+  default     = false
 }
 
 variable "enable_apis" {
@@ -56,18 +75,6 @@ variable "environment" {
   }
 }
 
-variable "k8s_namespace" {
-  description = "Kubernetes namespace hosting the Payload CMS and Web workloads."
-  type        = string
-  default     = "payload-poc"
-}
-
-variable "k8s_service_account_name" {
-  description = "Kubernetes ServiceAccount name bound to the CMS Google Service Account via Workload Identity."
-  type        = string
-  default     = "payload-cms"
-}
-
 variable "project_id" {
   description = "Target GCP project ID."
   type        = string
@@ -85,7 +92,43 @@ variable "project_name" {
 }
 
 variable "region" {
-  description = "Primary GCP region for GKE Autopilot, Cloud SQL, GCS, and Artifact Registry."
+  description = "Primary GCP region for Cloud Run, GCS, and Artifact Registry."
   type        = string
   default     = "us-central1"
+}
+
+variable "web_cpu" {
+  description = "CPU limit for the Web storefront Cloud Run service."
+  type        = string
+  default     = "1"
+}
+
+variable "web_image" {
+  description = "Container image URI for the Web storefront Cloud Run service (required when deploy_services=true)."
+  type        = string
+  default     = ""
+}
+
+variable "web_max_instances" {
+  description = "Maximum number of instances for the Web storefront Cloud Run service."
+  type        = number
+  default     = 3
+}
+
+variable "web_memory" {
+  description = "Memory limit for the Web storefront Cloud Run service."
+  type        = string
+  default     = "512Mi"
+}
+
+variable "web_min_instances" {
+  description = "Minimum number of instances for the Web storefront Cloud Run service (0 for scale-to-zero)."
+  type        = number
+  default     = 0
+}
+
+variable "web_url" {
+  description = "Optional public Web URL override (defaults to the deterministic Cloud Run URL)."
+  type        = string
+  default     = ""
 }

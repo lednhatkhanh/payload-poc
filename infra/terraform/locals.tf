@@ -9,11 +9,24 @@ locals {
 
   required_apis = toset([
     "artifactregistry.googleapis.com",
-    "compute.googleapis.com",
-    "container.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
-    "sqladmin.googleapis.com",
+    "run.googleapis.com",
+    "secretmanager.googleapis.com",
     "storage.googleapis.com",
   ])
+
+  cms_service_name = "${local.name_prefix}-cms"
+  web_service_name = "${local.name_prefix}-web"
+
+  cms_deterministic_url = "https://${local.cms_service_name}-${data.google_project.current.number}.${var.region}.run.app"
+  web_deterministic_url = "https://${local.web_service_name}-${data.google_project.current.number}.${var.region}.run.app"
+
+  effective_bucket_cors_origins = distinct(concat(
+    var.bucket_cors_origins,
+    [
+      var.cms_url != "" ? var.cms_url : local.cms_deterministic_url,
+      var.web_url != "" ? var.web_url : local.web_deterministic_url,
+    ],
+  ))
 }

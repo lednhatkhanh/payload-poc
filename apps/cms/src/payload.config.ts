@@ -17,6 +17,7 @@ import { Pages } from './collections/Pages.ts';
 import { SiteSettings } from './collections/SiteSettings.ts';
 import { Tenants } from './collections/Tenants.ts';
 import { Users } from './collections/Users.ts';
+import { normalizeDatabaseUrl } from './lib/database.ts';
 import { buildLivePreviewUrl, resolveAllowedOrigins, resolveCmsServerUrl } from './lib/preview.ts';
 import { migrations } from './migrations/index.ts';
 import { shippingFormBuilderPlugin } from './plugins/formBuilder.ts';
@@ -34,6 +35,9 @@ const gcsApiEndpoint = process.env.GCS_API_ENDPOINT;
 const gcsEmulatorHost = process.env.STORAGE_EMULATOR_HOST;
 const gcsPublicBaseUrl = process.env.GCS_PUBLIC_BASE_URL?.replace(/\/$/, '');
 const isGcsEnabled = Boolean(gcsBucket || gcsApiEndpoint || gcsEmulatorHost);
+
+const parsedPoolMax = Number.parseInt(process.env.DB_POOL_MAX ?? '10', 10);
+const poolMax = Number.isFinite(parsedPoolMax) && parsedPoolMax > 0 ? parsedPoolMax : 10;
 
 export default buildConfig({
   admin: {
@@ -88,8 +92,12 @@ export default buildConfig({
     ],
     migrationDir: path.resolve(dirname, 'migrations'),
     pool: {
-      connectionString:
+      connectionString: normalizeDatabaseUrl(
         process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5432/payload_dev',
+      ),
+      connectionTimeoutMillis: 15_000,
+      idleTimeoutMillis: 10_000,
+      max: poolMax,
     },
     prodMigrations: migrations,
     push: process.env.NODE_ENV !== 'production',

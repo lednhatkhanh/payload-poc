@@ -6,40 +6,40 @@
 
 ---
 
-## 1. Quick Reference: Live GKE & Local Fallback URLs
+## 1. Quick Reference: Live Cloud Run & Local Fallback URLs
 
-| Surface | Live GKE (`136.81.119.34`) | Local Fallback |
+| Surface | Live Cloud Run (`asia-southeast1`) | Local Fallback |
 | :--- | :--- | :--- |
-| **Storefront (EN)** | `https://web.136.81.119.34.nip.io/en` | `http://localhost:3000/en` |
-| **Storefront (VI / JA)** | `https://web.136.81.119.34.nip.io/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
-| **Local Information Directory** | `https://web.136.81.119.34.nip.io/en/local-information` | `http://localhost:3000/en/local-information` |
-| **Vietnam Country Portal (6-Tab)** | `https://web.136.81.119.34.nip.io/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
-| **Japan Country Portal (JA)** | `https://web.136.81.119.34.nip.io/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
-| **Contact Us Hub** | `https://web.136.81.119.34.nip.io/en/contact-us` | `http://localhost:3000/en/contact-us` |
-| **2-Step Sales Inquiry Wizard** | `https://web.136.81.119.34.nip.io/en/contact-us/contact-our-sales-team` | `http://localhost:3000/en/contact-us/contact-our-sales-team` |
-| **Unified Newsroom** | `https://web.136.81.119.34.nip.io/en/newsroom` | `http://localhost:3000/en/newsroom` |
-| **Global Services (JA Fallback Demo)** | `https://web.136.81.119.34.nip.io/ja/services` | `http://localhost:3000/ja/services` |
-| **Global Sustainability** | `https://web.136.81.119.34.nip.io/en/sustainability` | `http://localhost:3000/en/sustainability` |
-| **Payload CMS Admin** | `https://cms.136.81.119.34.nip.io/admin` | `http://localhost:3001/admin` |
-| **Audit Logs** | `https://cms.136.81.119.34.nip.io/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
-| **Payload MCP Endpoint** | `https://cms.136.81.119.34.nip.io/api/mcp` | `http://localhost:3001/api/mcp` |
+| **Storefront (EN)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en` | `http://localhost:3000/en` |
+| **Storefront (VI / JA)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/vi` • `/ja` | `http://localhost:3000/vi` • `/ja` |
+| **Local Information Directory** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/local-information` | `http://localhost:3000/en/local-information` |
+| **Vietnam Country Portal (6-Tab)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/local-information/vn` | `http://localhost:3000/en/local-information/vn` |
+| **Japan Country Portal (JA)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/ja/local-information/jp` | `http://localhost:3000/ja/local-information/jp` |
+| **Contact Us Hub** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/contact-us` | `http://localhost:3000/en/contact-us` |
+| **2-Step Sales Inquiry Wizard** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/contact-us/contact-our-sales-team` | `http://localhost:3000/en/contact-us/contact-our-sales-team` |
+| **Unified Newsroom** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/newsroom` | `http://localhost:3000/en/newsroom` |
+| **Global Services (JA Fallback Demo)** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/ja/services` | `http://localhost:3000/ja/services` |
+| **Global Sustainability** | `https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/en/sustainability` | `http://localhost:3000/en/sustainability` |
+| **Payload CMS Admin** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/admin` | `http://localhost:3001/admin` |
+| **Audit Logs** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/admin/collections/audit-logs` | `http://localhost:3001/admin/collections/audit-logs` |
+| **Payload MCP Endpoint** | `https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/api/mcp` | `http://localhost:3001/api/mcp` |
 | **Health Checks** | `.../api/health` (both `web` and `cms`) | `http://localhost:3000/api/health` • `:3001/api/health` |
 
 ---
 
 ## 2. T-30 Min Pre-Flight Checks
 
-### Live GKE Health & Browser Setup
-- [ ] Storefront health check returns HTTP `200`:
+### Live Cloud Run & Neon Health & Browser Setup
+- [ ] Storefront and CMS health checks return HTTP `200`:
   ```bash
-  curl -fsS -o /dev/null -w "web: %{http_code}\n" https://web.136.81.119.34.nip.io/api/health
-  curl -fsS -o /dev/null -w "cms: %{http_code}\n" https://cms.136.81.119.34.nip.io/api/health
+  curl -fsS -o /dev/null -w "web: %{http_code}\n" https://payload-poc-poc-web-xsteplxx5a-as.a.run.app/api/health
+  curl -fsS -o /dev/null -w "cms: %{http_code}\n" https://payload-poc-poc-cms-xsteplxx5a-as.a.run.app/api/health
   ```
-- [ ] GKE cluster, Gateway, and HTTPRoutes are healthy (optional if you have `kubectl` context active):
+- [ ] Cloud Run services are healthy (optional if you have `gcloud` configured):
   ```bash
-  kubectl get pods,gateway,httproute -n payload-poc
+  gcloud run services list --project=payload-cms-demo-513015 --region=asia-southeast1
   ```
-- [ ] Verify GCS media assets load cleanly (open `/en` and `/en/newsroom`, confirm zero broken images and DevTools Network tab shows `200` from `https://storage.googleapis.com/payload-poc-poc-media-de26d95a/media/...`).
+- [ ] Verify GCS media assets load cleanly (open `/en` and `/en/newsroom`, confirm zero broken images and DevTools Network tab shows `200` from `https://storage.googleapis.com/payload-poc-poc-media-cdc1601f/media/...`).
 - [ ] Confirm browser DevTools Console has **0 runtime errors** and **0 hydration mismatches** on `/en`, `/en/local-information/vn`, and `/en/newsroom`.
 - [ ] Pre-open **two separate browser windows/profiles** to avoid live login/logout friction:
   - **Window A (Normal):** Logged into CMS Admin as `global-admin@one-poc.example` + tabs for `/en`, `/en/local-information`, `/en/newsroom`, `/ja/services`.

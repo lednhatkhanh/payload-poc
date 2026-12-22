@@ -5,7 +5,7 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 ## Quick Links
 
 - **[Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit)** — Stakeholder business case, live POC screenshots, GCP cost forecast, and migration roadmap.
-- **[Pre-Demo Self-Testing Checklist](./docs/pre-demo-testing-checklist.md)** — Live HTTPS GKE URLs, 12-area dry-run checklist aligned to the 16-slide deck, and executive Q&A cheat sheet.
+- **[Pre-Demo Self-Testing Checklist](./docs/pre-demo-testing-checklist.md)** — Live HTTPS Cloud Run URLs, 12-area dry-run checklist aligned to the 16-slide deck, and executive Q&A cheat sheet.
 - **[Stakeholder Demo Guide & Enterprise Pitch Kit](./docs/stakeholder-demo-and-enterprise-pitch.md)** — Executive summary (27 Drupal sites → 1 Payload monorepo), demo accounts, step-by-step live walkthrough, and MIT OSS vs. Payload Enterprise comparison.
 - **[Primary-Source Architecture Research](./docs/research/payload-cms-poc-architecture.md)** — Verified technical decisions, framework trade-offs, and GCP teardown checklist.
 
@@ -16,7 +16,7 @@ Consolidates **1 Global corporate portal + 26 Country Local Information portals*
 - `packages/payload-types` — Generated end-to-end TypeScript types shared between CMS and storefront.
 - `packages/ui` — Accessible React Aria primitives, Tailwind CSS v4 semantic `@theme` tokens, and `cn` utility.
 - `e2e/` & `specs/payload-poc-e2e.plan.md` — 13 Playwright E2E tests backed by ephemeral Testcontainers PostgreSQL 18.
-- `infra/` — Terraform (`infra/terraform/`), Kubernetes Gateway API manifests (`infra/k8s/`), and deploy/two-phase teardown scripts (`infra/scripts/`).
+- `infra/` — Terraform (`infra/terraform/`) for Google Cloud Run, Artifact Registry, GCS, IAM, and Secret Manager backed by external **Neon PostgreSQL**, plus deploy/teardown scripts (`infra/scripts/`).
 
 ## Quickstart
 

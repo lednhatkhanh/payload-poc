@@ -27,6 +27,7 @@ export type AuthCookieOptions = {
 };
 
 const DYNAMIC_DNS_PUBLIC_SUFFIXES = ['nip.io', 'sslip.io', 'xip.io'] as const;
+const HOSTED_PUBLIC_SUFFIXES = ['run.app'] as const;
 
 function isIpOrLocalhost(hostname: string): boolean {
   return hostname === 'localhost' || hostname.includes(':') || /^[\d.]+$/.test(hostname);
@@ -91,6 +92,13 @@ export function resolveSharedCookieDomain(
     (suffix) => sharedDomain === suffix || sharedDomain.endsWith(`.${suffix}`),
   );
   if (isDynamicDnsSuffix && commonReversed.length < 3) {
+    return undefined;
+  }
+
+  const isHostedPublicSuffix = HOSTED_PUBLIC_SUFFIXES.some(
+    (suffix) => sharedDomain === suffix || sharedDomain.endsWith(`.${suffix}`),
+  );
+  if (isHostedPublicSuffix) {
     return undefined;
   }
 

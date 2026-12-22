@@ -208,6 +208,28 @@ describe('CMS live preview URL builder & auth cookie configuration', () => {
     expect(
       resolveAuthCookieOptions({
         NODE_ENV: 'production',
+        CMS_URL: 'https://payload-poc-cms-12345.asia-southeast1.run.app',
+        WEB_URL: 'https://payload-poc-web-12345.asia-southeast1.run.app',
+      }),
+    ).toEqual({
+      sameSite: 'None',
+      secure: true,
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        CMS_URL: 'https://payload-poc-cms-abc-as.a.run.app',
+        WEB_URL: 'https://payload-poc-web-abc-as.a.run.app',
+      }),
+    ).toEqual({
+      sameSite: 'None',
+      secure: true,
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
         CMS_URL: 'https://cms.one-poc.example',
         WEB_URL: 'https://web.one-poc.example',
         COOKIE_DOMAIN: 'custom.one-poc.example',

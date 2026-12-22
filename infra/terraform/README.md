@@ -1,17 +1,16 @@
 # GCP Infrastructure (Terraform)
 
-Modular Terraform configuration for deploying the Payload CMS shipping portal POC to GCP and tearing it down cleanly to **$0.00/mo**.
+Modular Terraform configuration for deploying the Payload CMS shipping portal POC to **Google Cloud Run** backed by **Neon PostgreSQL**, **Google Cloud Storage**, and **Secret Manager** with **$0.00/mo idle cost**.
 
 ## Architecture
 
-- **`modules/network`** — Custom VPC + subnet with `private_ip_google_access = true` and secondary IP ranges for GKE pods/services. Intentionally omits Cloud NAT (avoids idle NAT fees) and Private Service Access / VPC peering (avoids the Cloud SQL producer-retention teardown trap).
 - **`modules/artifact-registry`** — Regional Docker repository for `cms` and `web` container images (with cleanup policies).
-- **`modules/storage`** — GCS media bucket with `uniform_bucket_level_access = true`, `soft_delete_policy { retention_duration_seconds = 0 }`, `force_destroy = true`, CORS, and optional public object read (`roles/storage.objectViewer` for `allUsers`).
-- **`modules/cloud-sql`** — Cloud SQL for PostgreSQL (`POSTGRES_18`, `edition = "ENTERPRISE"` for shared-core tiers), randomized instance name suffix, Public IP with empty `authorized_networks`, `connector_enforcement = "REQUIRED"`, `ssl_mode = "ENCRYPTED_ONLY"`, `deletion_protection = false`, `deletion_protection_enabled = false`, `retain_backups_on_delete = false`, backups disabled, and `deletion_policy = "ABANDON"` on SQL database/user.
-- **`modules/gke`** — GKE Autopilot cluster (`deletion_protection = false`) using GCP's free-tier cluster management credit, default Workload Identity Federation (`<project>.svc.id.goog`), and Gateway API (`CHANNEL_STANDARD`).
-- **`modules/iam`** — Dedicated Google Service Account for `apps/cms` bound to Kubernetes ServiceAccount `payload-cms` (namespace `payload-poc`) via Workload Identity, with `roles/cloudsql.client` and bucket-scoped `roles/storage.objectAdmin`.
+- **`modules/storage`** — GCS media bucket with `uniform_bucket_level_access = true`, `soft_delete_policy { retention_duration_seconds = 0 }`, `force_destroy = true`, CORS (Cloud Run origins appended automatically), and optional public object read (`roles/storage.objectViewer` for `allUsers`).
+- **`modules/iam`** — Dedicated Google Service Accounts for Cloud Run `cms` (bucket-scoped `roles/storage.objectAdmin`) and `web`.
+- **`modules/secrets`** — Secret Manager secret shells (no secret values stored in Terraform state) for `DATABASE_URL` (Neon), `PAYLOAD_SECRET`, `DRAFT_PREVIEW_SECRET`, and `REVALIDATION_SECRET`, with least-privilege `roles/secretmanager.secretAccessor` bindings.
+- **`modules/cloud-run`** — Serverless Cloud Run v2 services (`cms` on `:3001`, `web` on `:3000`) with scale-to-zero (`min_instance_count = 0`), default `*.run.app` HTTPS URLs, Secret Manager env injection, startup/liveness probes against `/api/health`, and optional public `roles/run.invoker`.
 
-Kubernetes manifests live separately under [`infra/k8s/`](../k8s/) so the GKE cluster lifecycle is decoupled from in-cluster resources.
+The PostgreSQL database is hosted externally on **Neon** (serverless Postgres with scale-to-zero) and is managed outside this Terraform stack.
 
 ## Local State
 
@@ -29,18 +28,19 @@ This POC intentionally uses **local Terraform state** (`infra/terraform/terrafor
    terraform -chdir=infra/terraform init -backend=false
    terraform -chdir=infra/terraform validate
    ```
-3. Deploy infrastructure, container images, and K8s manifests:
+3. Deploy base infra, populate Secret Manager, build/push images, migrate & seed Neon + GCS, and deploy Cloud Run services:
    ```bash
+   DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=verify-full" \
+   DATABASE_URL_UNPOOLED="postgresql://.../neondb?sslmode=verify-full" \
    ./infra/scripts/deploy.sh
    ```
 
-## Two-Phase Zero-Residual Teardown
+## Teardown
 
-Always delete externally backed Kubernetes resources **before** running `terraform destroy` so GKE does not leave orphaned Load Balancers (`~$18.25/mo`), forwarding rules, or persistent disks that block VPC deletion:
+Destroy Cloud Run services, Artifact Registry, GCS bucket, IAM service accounts, and Secret Manager secrets:
 
 ```bash
 ./infra/scripts/teardown.sh
 ```
 
-1. **Phase 1:** Deletes `HTTPRoute`, `Gateway`, `Ingress`, `LoadBalancer` `Service`, `PersistentVolumeClaim`, and the `payload-poc` namespace, then polls GCP until matching forwarding rules and disks are gone.
-2. **Phase 2:** Runs `terraform -chdir=infra/terraform destroy` to delete GKE, Cloud SQL, GCS, Artifact Registry, IAM, and VPC, then prints a post-teardown resource check.
+The Neon database project is managed separately in the Neon Console or via the Neon API.

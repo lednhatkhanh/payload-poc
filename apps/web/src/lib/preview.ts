@@ -7,7 +7,7 @@ function normalizeOrigin(rawUrl: string): string {
 }
 
 /**
- * Resolves the server-side CMS origin (e.g. internal K8s service DNS or local port 3001).
+ * Resolves the server-side CMS origin (e.g. Cloud Run CMS service URL or local port 3001).
  */
 export function resolveCmsOrigin(env: NodeJS.ProcessEnv = process.env): string {
   return normalizeOrigin(env.CMS_URL ?? env.NEXT_PUBLIC_CMS_URL ?? 'http://127.0.0.1:3001');

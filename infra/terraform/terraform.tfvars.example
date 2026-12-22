@@ -1,19 +1,21 @@
 project_id   = "your-gcp-project-id"
 project_name = "payload-poc"
 environment  = "poc"
-region       = "us-central1"
+region       = "asia-southeast1"
 
-# Shared-core tier on ENTERPRISE edition for low-cost POC demos
-database_version = "POSTGRES_18"
-database_tier    = "db-f1-micro"
-database_name    = "payload"
-database_user    = "payload_app"
-
-# GCS media bucket configuration
+# GCS media bucket configuration (Cloud Run URLs are appended automatically)
 bucket_public_read  = true
 bucket_cors_origins = ["http://localhost:3000", "http://localhost:3001"]
 
-# Kubernetes Workload Identity target
-k8s_namespace            = "payload-poc"
-k8s_service_account_name = "payload-cms"
-enable_apis              = true
+# Cloud Run service settings (scale-to-zero defaults)
+allow_unauthenticated = true
+cms_min_instances     = 0
+cms_max_instances     = 3
+cms_cpu               = "1"
+cms_memory            = "1Gi"
+web_min_instances     = 0
+web_max_instances     = 3
+web_cpu               = "1"
+web_memory            = "512Mi"
+
+enable_apis = true

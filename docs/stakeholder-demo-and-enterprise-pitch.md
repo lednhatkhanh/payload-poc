@@ -1,7 +1,7 @@
 # Stakeholder Demo Guide & Enterprise Pitch Kit
 
 > **Target:** Executive & technical stakeholder walkthrough demonstrating the consolidated self-hosted Payload CMS shipping portal POC (inspired by [ONE Line](https://www.one-line.com/en)) and framing the decision for **Payload Enterprise**.  
-> **Companion Artifacts:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [Pre-Demo Self-Testing Checklist](./pre-demo-testing-checklist.md)  
+> **Companion Artifacts:** [Executive Presentation Deck (16 Slides)](https://docs.google.com/presentation/d/1lFbCdzquTOC5Lu8jVktv0ARn-LeL2CJogFi7Z5sVd58/edit) • [PDF User Guide](./ONE-Payload-CMS-User-Guide.pdf) • [Presentation Scenario & Q&A (PDF)](./ONE-Presentation-Scenario-and-QA.pdf) • [Pre-Demo Self-Testing Checklist](./pre-demo-testing-checklist.md)  
 > **Primary Sources:** All architectural claims, limits, and licensing facts in this guide are grounded in [docs/research/payload-cms-poc-architecture.md](./research/payload-cms-poc-architecture.md) and its linked official documentation.
 
 ---
@@ -17,7 +17,7 @@ Container shipping operations currently span **1 Global corporate site + 26 Coun
 | **Upgrades & Governance** | `drush --uri=... updatedb` & `config:import` × 27 sites + 27 backups | Single **`payload migrate`** command executed in CI/CD against 1 DB | [Drupal Drush Workflow](https://www.drupal.org/docs/configuration-management/workflow-using-drush), [Payload Migrations](https://github.com/payloadcms/payload/blob/v3.90.2/docs/database/migrations.mdx) |
 | **Global vs. Country Rollups** | Requires Feeds/API syndication across 27 sites | Native SQL/REST queries across Global + all 26 countries in one platform | [Payload Postgres](https://github.com/payloadcms/payload/blob/v3.90.2/docs/database/postgres.mdx) |
 | **Type Safety & Velocity** | PHP/Twig + manual decoupled JSON:API types | End-to-end TypeScript (`payload-types.ts` → `@payloadcms/sdk` → React 19) | [Payload Generating Types](https://github.com/payloadcms/payload/blob/main/docs/typescript/generating-types.mdx) |
-| **Total Cost of Ownership** | 27× upgrade cycles, DB hosting, backup orchestration, drift remediation | 1× CMS service, 1× Next.js storefront, 1× Cloud SQL instance, unified CI/CD | [Architecture Research §5.1](./research/payload-cms-poc-architecture.md) |
+| **Total Cost of Ownership** | 27× upgrade cycles, DB hosting, Acquia AWS markup & Content Hub sync jobs | 1× CMS service, 1× Next.js storefront, 1× PostgreSQL 18 DB on ONE's GCP, unified CI/CD | [Architecture Research §5.1](./research/payload-cms-poc-architecture.md) |
 
 **Strategic Takeaway:** Validate the **27-to-1 consolidation**, TypeScript schema governance, multi-tenant RBAC, multilingual publishing (`en` / `vi` / `ja`), Live Preview, and AI/MCP readiness at **\$0 software license cost** using MIT-licensed self-hosted Payload OSS—then adopt **Payload Enterprise** selectively to gain turnkey SAML/OIDC SSO, click-to-edit Visual Editor, formal Approval Workflows/Audit Logs, and enterprise SLAs for production.
 
@@ -88,7 +88,7 @@ Running `pnpm --filter cms seed` twice back-to-back produces **zero duplicates**
 
 ## 3. End-to-End Live Demo Walkthrough (10 Capabilities)
 
-Open **Payload Admin** at `https://cms.136.81.119.34.nip.io/admin` (local fallback: `http://localhost:3001/admin`) and the **Public Storefront** at `https://web.136.81.119.34.nip.io/en` (local fallback: `http://localhost:3000/en`).
+Open **Payload Admin** at `https://cms.khanhle.space/admin` (local fallback: `http://localhost:3001/admin`) and the **Public Storefront** at `https://one.khanhle.space/en` (local fallback: `http://localhost:3000/en`).
 
 ### Step 1: Global Admin vs. 7-Role Multi-Tenant Isolation & Field Locks
 1. Log into `http://localhost:3001/admin` as **`global-admin@one-poc.example`**.
@@ -174,15 +174,13 @@ curl -sS -X POST http://localhost:3001/api/mcp \
    - The **Global Admin** key returns counts across all **27 tenants** (16 pages, 15 news).
    - The **Vietnam Editor** key returns **only `vn`** (3 pages, 2 news) because `overrideAuth` + `overrideAccess: false` enforce the authenticated user's exact multi-tenant permissions inside both built-in and custom MCP tools (`apps/cms/src/plugins/mcp.ts`).
 
-### Step 10: GCP GKE Autopilot, Cloud SQL, GCS & Zero-Residual Two-Phase Teardown
-1. Show the deployment assets under `infra/terraform/`, `infra/k8s/`, and `infra/scripts/`:
-   - **GKE Autopilot** (control plane covered by GCP's \$74.40/mo Free Tier credit for 1 cluster) with Gateway API (`gke-l7-global-external-managed`).
-   - **Cloud SQL PostgreSQL** (`edition = "ENTERPRISE"`, Public IP with empty `authorized_networks`) accessed exclusively via **Cloud SQL Auth Proxy sidecar** + Workload Identity—intentionally avoiding the Cloud SQL Private Service Access (PSA) teardown trap.
-   - **GCS Media Bucket** with uniform bucket-level access, `force_destroy = true`, and zero-day soft-delete policy.
-   - **Estimated POC Cost (`us-central1`):** ~\$50–\$90/mo running 24/7 (~\$1.70–\$3/day ephemeral), dropping to **\$0.00/mo** after teardown.
-2. Demonstrate the mandatory **two-phase zero-residual teardown** script (`infra/scripts/teardown.sh`):
-   - **Phase 1:** Delete `HTTPRoute`, `Gateway`, `Ingress`, `LoadBalancer` Services, `PVC`, and Namespace; poll until GCP forwarding rules and disks are released (prevents orphaned \$18.25/mo Load Balancers).
-   - **Phase 2:** Run `terraform destroy` on `infra/terraform` (local state, no lingering state bucket).
+### Step 10: 100% GCP Production Architecture (GKE, Cloud SQL & GCS)
+1. Walk through ONE's target production stack on Google Cloud (replacing Acquia's vendor-managed AWS):
+   - **GKE Autopilot** — zero-ops node management with stateless auto-scaling `web` and `cms` pods behind Global L7 Gateway API & **Cloud Armor WAF**.
+   - **Cloud SQL PostgreSQL 18 HA** — single unified multi-tenant database with automatic failover, point-in-time recovery (PITR), and Workload Identity IAM.
+   - **GCS Media Bucket + Cloud CDN** — 1 central versioned bucket with 11-nines durability, replacing 27 local Drupal file trees.
+   - **Estimated Prod HA Cost (`us-central1`):** ~**\$800–900/mo** (~\$10k/yr) infra only for all 27 portals.
+2. *(Engineering note: This repo's `infra/` folder deploys an ephemeral zero-idle demo host and tears down cleanly via `./infra/scripts/teardown.sh`.)*
 
 ---
 
@@ -207,5 +205,5 @@ Grounded in [Payload MIT License](https://github.com/payloadcms/payload/blob/mai
 ## 5. Recommended Approval Path
 
 1. **Approve Architecture:** Proceed with the **1-monorepo, 1-PostgreSQL multi-tenant Payload CMS** architecture replacing the 27 legacy Drupal sites.
-2. **Validate with Regional Teams:** Run the seeded POC locally or on ephemeral GCP GKE Autopilot (`infra/scripts/deploy.sh`) with Vietnam (`vn`) and Japan (`jp`) editors, then tear down cleanly (`infra/scripts/teardown.sh`).
+2. **Validate with Regional Teams (Next, Bigger POC):** Migrate 2–3 real priority country portals from Acquia/Drupal, connect corporate SSO (Entra ID / Okta) on custom corporate subdomains, and run UAT with Vietnam (`vn`) and Japan (`jp`) editors.
 3. **Request Payload Enterprise Scoping Quote:** Specifically price **SAML/OIDC SSO**, **Visual Editor**, **turnkey Approval Workflows**, **turnkey Audit Logs**, and **SLA/support** to compare build-vs-buy TCO against maintaining the POC's custom OSS implementations.

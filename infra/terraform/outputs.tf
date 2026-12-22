@@ -3,35 +3,34 @@ output "artifact_registry_repository_url" {
   value       = module.artifact_registry.repository_url
 }
 
-output "cloud_sql_connection_name" {
-  description = "Cloud SQL instance connection name (<project>:<region>:<instance>) for Auth Proxy."
-  value       = module.cloud_sql.connection_name
-}
-
-output "cloud_sql_database_name" {
-  description = "PostgreSQL database name created for Payload CMS."
-  value       = module.cloud_sql.database_name
-}
-
-output "cloud_sql_database_password" {
-  description = "Generated password for the Payload CMS PostgreSQL user."
-  value       = module.cloud_sql.database_password
-  sensitive   = true
-}
-
-output "cloud_sql_database_user" {
-  description = "PostgreSQL username created for Payload CMS."
-  value       = module.cloud_sql.database_user
-}
-
-output "cloud_sql_instance_name" {
-  description = "Randomized Cloud SQL instance name."
-  value       = module.cloud_sql.instance_name
+output "cms_deterministic_url" {
+  description = "Deterministic default Cloud Run HTTPS URL for the CMS service."
+  value       = local.cms_deterministic_url
 }
 
 output "cms_service_account_email" {
-  description = "Google Service Account email annotated on the Kubernetes cms ServiceAccount."
+  description = "Google Service Account email attached to the CMS Cloud Run service."
   value       = module.iam.cms_service_account_email
+}
+
+output "cms_service_name" {
+  description = "Deployed Payload CMS Cloud Run service name."
+  value       = try(module.cloud_run[0].cms_service_name, "")
+}
+
+output "cms_service_url" {
+  description = "Deployed Payload CMS Cloud Run HTTPS URL."
+  value       = try(module.cloud_run[0].cms_service_url, "")
+}
+
+output "database_url_secret_id" {
+  description = "Secret Manager secret ID storing the Neon PostgreSQL connection string."
+  value       = module.secrets.database_url_secret_id
+}
+
+output "draft_preview_secret_id" {
+  description = "Secret Manager secret ID storing the shared Live Preview secret."
+  value       = module.secrets.draft_preview_secret_id
 }
 
 output "gcs_bucket_name" {
@@ -44,32 +43,42 @@ output "gcs_public_base_url" {
   value       = module.storage.public_base_url
 }
 
-output "gke_cluster_name" {
-  description = "Name of the GKE Autopilot cluster."
-  value       = module.gke.cluster_name
+output "payload_secret_id" {
+  description = "Secret Manager secret ID storing the Payload CMS encryption secret."
+  value       = module.secrets.payload_secret_id
 }
 
-output "gke_region" {
-  description = "Region of the GKE Autopilot cluster."
-  value       = module.gke.location
+output "project_id" {
+  description = "Target GCP project ID."
+  value       = var.project_id
 }
 
-output "gke_workload_pool" {
-  description = "Workload Identity pool configured on the GKE Autopilot cluster."
-  value       = module.gke.workload_pool
+output "region" {
+  description = "Primary GCP region."
+  value       = var.region
 }
 
-output "kubeconfig_command" {
-  description = "Command to configure kubectl credentials for the GKE Autopilot cluster."
-  value       = "gcloud container clusters get-credentials ${module.gke.cluster_name} --region ${module.gke.location} --project ${var.project_id}"
+output "revalidation_secret_id" {
+  description = "Secret Manager secret ID storing the shared HMAC revalidation secret."
+  value       = module.secrets.revalidation_secret_id
 }
 
-output "network_name" {
-  description = "Name of the VPC network."
-  value       = module.network.network_name
+output "web_deterministic_url" {
+  description = "Deterministic default Cloud Run HTTPS URL for the Web service."
+  value       = local.web_deterministic_url
 }
 
-output "subnet_name" {
-  description = "Name of the GKE Autopilot subnet."
-  value       = module.network.subnet_name
+output "web_service_account_email" {
+  description = "Google Service Account email attached to the Web Cloud Run service."
+  value       = module.iam.web_service_account_email
+}
+
+output "web_service_name" {
+  description = "Deployed Web storefront Cloud Run service name."
+  value       = try(module.cloud_run[0].web_service_name, "")
+}
+
+output "web_service_url" {
+  description = "Deployed Web storefront Cloud Run HTTPS URL."
+  value       = try(module.cloud_run[0].web_service_url, "")
 }

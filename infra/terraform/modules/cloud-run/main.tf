@@ -3,6 +3,7 @@ locals {
   web_service_name = "${var.name_prefix}-web"
   cms_public_url   = var.cms_url != "" ? var.cms_url : "https://${local.cms_service_name}-${var.project_number}.${var.region}.run.app"
   web_public_url   = var.web_url != "" ? var.web_url : "https://${local.web_service_name}-${var.project_number}.${var.region}.run.app"
+  cms_web_env_url  = var.cms_url != "" ? var.cms_url : google_cloud_run_v2_service.cms.uri
 }
 
 resource "google_cloud_run_v2_service" "cms" {
@@ -192,12 +193,12 @@ resource "google_cloud_run_v2_service" "web" {
 
       env {
         name  = "CMS_URL"
-        value = google_cloud_run_v2_service.cms.uri
+        value = local.cms_web_env_url
       }
 
       env {
         name  = "NEXT_PUBLIC_CMS_URL"
-        value = google_cloud_run_v2_service.cms.uri
+        value = local.cms_web_env_url
       }
 
       env {

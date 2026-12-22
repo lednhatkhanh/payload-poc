@@ -8,6 +8,11 @@ output "cms_deterministic_url" {
   value       = local.cms_deterministic_url
 }
 
+output "cms_public_url" {
+  description = "Effective public CMS HTTPS URL (custom domain override or deterministic Cloud Run URL)."
+  value       = local.cms_public_url
+}
+
 output "cms_service_account_email" {
   description = "Google Service Account email attached to the CMS Cloud Run service."
   value       = module.iam.cms_service_account_email
@@ -66,6 +71,11 @@ output "revalidation_secret_id" {
 output "web_deterministic_url" {
   description = "Deterministic default Cloud Run HTTPS URL for the Web service."
   value       = local.web_deterministic_url
+}
+
+output "web_public_url" {
+  description = "Effective public Web HTTPS URL (custom domain override or deterministic Cloud Run URL)."
+  value       = local.web_public_url
 }
 
 output "web_service_account_email" {

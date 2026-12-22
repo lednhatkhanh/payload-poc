@@ -71,6 +71,8 @@ GCS_BUCKET="$(terraform -chdir="${TF_DIR}" output -raw gcs_bucket_name)"
 GCS_PUBLIC_BASE_URL="$(terraform -chdir="${TF_DIR}" output -raw gcs_public_base_url)"
 CMS_DETERMINISTIC_URL="$(terraform -chdir="${TF_DIR}" output -raw cms_deterministic_url)"
 WEB_DETERMINISTIC_URL="$(terraform -chdir="${TF_DIR}" output -raw web_deterministic_url)"
+CMS_PUBLIC_URL="$(terraform -chdir="${TF_DIR}" output -raw cms_public_url)"
+WEB_PUBLIC_URL="$(terraform -chdir="${TF_DIR}" output -raw web_public_url)"
 DB_URL_SECRET_ID="$(terraform -chdir="${TF_DIR}" output -raw database_url_secret_id)"
 PAYLOAD_SECRET_ID="$(terraform -chdir="${TF_DIR}" output -raw payload_secret_id)"
 DRAFT_PREVIEW_SECRET_ID="$(terraform -chdir="${TF_DIR}" output -raw draft_preview_secret_id)"
@@ -98,7 +100,7 @@ docker buildx build \
 
 docker buildx build \
   --platform "${IMAGE_PLATFORM}" \
-  --build-arg "NEXT_PUBLIC_CMS_URL=${CMS_DETERMINISTIC_URL}" \
+  --build-arg "NEXT_PUBLIC_CMS_URL=${CMS_PUBLIC_URL}" \
   -f "${REPO_ROOT}/apps/web/Dockerfile" \
   -t "${WEB_IMAGE}" \
   --push \
@@ -132,9 +134,32 @@ tf_apply \
 CMS_URL="$(terraform -chdir="${TF_DIR}" output -raw cms_service_url)"
 WEB_URL="$(terraform -chdir="${TF_DIR}" output -raw web_service_url)"
 
-if [ "${CMS_URL}" != "${CMS_DETERMINISTIC_URL}" ] || [ "${WEB_URL}" != "${WEB_DETERMINISTIC_URL}" ]; then
+HAS_CUSTOM_CMS_URL=false
+HAS_CUSTOM_WEB_URL=false
+if [ "${CMS_PUBLIC_URL}" != "${CMS_DETERMINISTIC_URL}" ]; then
+  HAS_CUSTOM_CMS_URL=true
+fi
+if [ "${WEB_PUBLIC_URL}" != "${WEB_DETERMINISTIC_URL}" ]; then
+  HAS_CUSTOM_WEB_URL=true
+fi
+
+EFFECTIVE_CMS_URL="${CMS_PUBLIC_URL}"
+EFFECTIVE_WEB_URL="${WEB_PUBLIC_URL}"
+RECONCILE_VARS=()
+
+if [ "${HAS_CUSTOM_CMS_URL}" = "false" ] && [ "${CMS_URL}" != "${CMS_DETERMINISTIC_URL}" ]; then
+  EFFECTIVE_CMS_URL="${CMS_URL}"
+  RECONCILE_VARS+=(-var="cms_url=${CMS_URL}")
+fi
+
+if [ "${HAS_CUSTOM_WEB_URL}" = "false" ] && [ "${WEB_URL}" != "${WEB_DETERMINISTIC_URL}" ]; then
+  EFFECTIVE_WEB_URL="${WEB_URL}"
+  RECONCILE_VARS+=(-var="web_url=${WEB_URL}")
+fi
+
+if [ "${#RECONCILE_VARS[@]}" -gt 0 ]; then
   echo "==> Reconciling Cloud Run URLs with live service URIs"
-  if [ "${CMS_URL}" != "${CMS_DETERMINISTIC_URL}" ]; then
+  if [ "${HAS_CUSTOM_CMS_URL}" = "false" ] && [ "${CMS_URL}" != "${CMS_DETERMINISTIC_URL}" ]; then
     docker buildx build \
       --platform "${IMAGE_PLATFORM}" \
       --build-arg "NEXT_PUBLIC_CMS_URL=${CMS_URL}" \
@@ -148,17 +173,16 @@ if [ "${CMS_URL}" != "${CMS_DETERMINISTIC_URL}" ] || [ "${WEB_URL}" != "${WEB_DE
     -var="deploy_services=true" \
     -var="cms_image=${CMS_IMAGE}" \
     -var="web_image=${WEB_IMAGE}" \
-    -var="cms_url=${CMS_URL}" \
-    -var="web_url=${WEB_URL}"
+    "${RECONCILE_VARS[@]}"
 fi
 
 echo "==> Step 6: Verify Cloud Run health endpoints"
-curl -fsS "${CMS_URL}/api/health"
+curl -fsS "${EFFECTIVE_CMS_URL}/api/health"
 echo ""
-curl -fsS "${WEB_URL}/api/health"
+curl -fsS "${EFFECTIVE_WEB_URL}/api/health"
 echo ""
 
 echo "==> Deployment complete"
-echo "Storefront URL: ${WEB_URL}/en"
-echo "CMS Admin URL:  ${CMS_URL}/admin"
+echo "Storefront URL: ${EFFECTIVE_WEB_URL}/en"
+echo "CMS Admin URL:  ${EFFECTIVE_CMS_URL}/admin"
 echo "GCS Media URL:  ${GCS_PUBLIC_BASE_URL}"
